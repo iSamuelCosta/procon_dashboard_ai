@@ -1,0 +1,82 @@
+#Importando as bibliotecas necessarias
+from sqlalchemy import create_engine
+import pandas as pd
+import numpy as np
+import requests
+import plotly.express as px
+import streamlit as st
+import plotly.graph_objects as go
+import secrets
+import altair as alt
+import time
+from querys import *
+from cria_imagens import *
+
+
+#setando a configuração da pagina
+st.set_page_config(layout='wide', page_title="Procon Uberlandia")
+
+
+def local_css(file_name):
+    with open(file_name) as f:
+        st.markdown('<style>{}</style>'.format(f.read()), unsafe_allow_html=True)
+
+local_css("styles.css")
+
+
+
+#####################################
+#########Pegando os dados############
+#####################################
+
+conn = st.connection('mysql', type='sql')
+conn2 = st.connection('mysql_2', type='sql')
+
+
+#################################################
+####### Construindo os filtros ##################
+#################################################
+#####################################
+########Criando o dash###############
+#####################################
+
+
+
+empresas_com_processo=conn.query(query_empresas_com_processo(), ttl=600)
+
+
+lista = empresas_com_processo['involved'].to_list()
+nomes_empresas_com_processo=conn2.query(busca_nome_empresa(lista), ttl=600)
+
+left_co, cent_co,last_coco = st.columns([1,1,1])
+caminho_imagens_uberlandia = 'imagens/Logos PROCON-02 4.svg'
+with cent_co:
+    st.image(caminho_imagens_uberlandia, use_column_width=True)
+
+
+df_data = conn.query(query_datas(), ttl=600)
+
+
+
+escolha = st.selectbox("Escolha a empresa", sorted(nomes_empresas_com_processo['trade_name'] ))
+cnpj_empresa = nomes_empresas_com_processo.loc[nomes_empresas_com_processo['trade_name'] == escolha, 'cnpj'].iloc[0]
+
+quantidade_processos = conn.query(quantidade_processos_empresa_especifica(cnpj_empresa), ttl=600)
+
+
+tipo_processos = conn.query(tipo_processo_empresa_especifica(cnpj_empresa), ttl=600)
+
+
+processos = conn.query(lista_processo_empresa_especifica(cnpj_empresa), ttl=600)
+st.dataframe(processos, use_container_width=True)
+
+
+
+escolha2 = st.selectbox("Escolha a o processo", sorted(processos['Numero do Processo'] ))
+notificacoes = conn.query(dados_processo_notificoes(escolha2), ttl=600)
+st.dataframe(notificacoes, use_container_width=True)
+
+interacoes = conn.query(dados_processo_interacoes(escolha2), ttl=600)
+st.dataframe(interacoes, use_container_width=True)
+
+
