@@ -1,4 +1,4 @@
-SQLAlchemy==2.0.27
+SQLAlchemy==2.0.31
 pandas==2.2.1
 numpy==1.26.4
 requests==2.31.0
@@ -15,3 +15,4 @@ kaleido== 0.2.1
 selenium== 4.23.1
 vl-convert-python==1.5.1
 openpyxl
+greenlet == 3.1.1

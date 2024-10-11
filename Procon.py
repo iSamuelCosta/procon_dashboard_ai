@@ -68,11 +68,11 @@ if len(data_filtro) < 2:
 else:
     
     ############################################################################################################################################
-    n_reclamacao_individual = conn.query(query_conta_processo_especifico('process_individual',2,data_filtro[0], data_filtro[1]), ttl=600)
-    n_processos_administrativo = conn.query(query_conta_processo_especifico('process_administrative',1,data_filtro[0], data_filtro[1]), ttl=600)
-    n_simpels_consulta = conn.query(query_conta_processo_especifico('process_simple_query', 3, data_filtro[0], data_filtro[1]), ttl=600)
-    n_reclamacao_denuncia = conn.query(query_conta_processo_especifico('process_report',6, data_filtro[0], data_filtro[1]), ttl=600)
-    n_begociacao = conn.query(query_conta_processo_especifico('process_debt_negotiation',4, data_filtro[0], data_filtro[1]), ttl=600)
+    n_reclamacao_individual = conn.query(query_conta_processo_especifico(2,data_filtro[0], data_filtro[1]), ttl=600)
+    n_processos_administrativo = conn.query(query_conta_processo_especifico(1,data_filtro[0], data_filtro[1]), ttl=600)
+    n_simpels_consulta = conn.query(query_conta_processo_especifico(3, data_filtro[0], data_filtro[1]), ttl=600)
+    n_reclamacao_denuncia = conn.query(query_conta_processo_especifico(6, data_filtro[0], data_filtro[1]), ttl=600)
+    n_begociacao = conn.query(query_conta_processo_especifico(4, data_filtro[0], data_filtro[1]), ttl=600)
 
 
     tipo_processo = pd.concat([n_reclamacao_individual, n_simpels_consulta, n_reclamacao_denuncia, n_begociacao])
@@ -88,23 +88,23 @@ else:
             st.metric(metric_name, 0)
 
     with col11:
-        display_metric("Número de reclamações individuais", n_reclamacao_individual['Numero de Processos'])
+        display_metric("Nº de Reclamações Individuais", n_reclamacao_individual['Numero de Processos'])
     with col12:
-        display_metric("Número de processos administrativos", n_processos_administrativo['Numero de Processos'])
+        display_metric("Nº de Processos Administrativos", n_processos_administrativo['Numero de Processos'])
     with col13:
-        display_metric("Número de simples consultas", n_simpels_consulta['Numero de Processos'])
-        
+        display_metric("Nº de Simples Consultas", n_simpels_consulta['Numero de Processos'])
     with col14:
-        display_metric("Número de denúncias", n_reclamacao_denuncia['Numero de Processos'])
+        display_metric("Nº de Denúncias", n_reclamacao_denuncia['Numero de Processos'])
     with col15:
-        display_metric("Número de negociações", n_begociacao['Numero de Processos'])
+        display_metric("Nº de Negociações", n_begociacao['Numero de Processos'])
+
 
 
     ###################################################################################################
     origem_processo = conn.query(querry_origem_processo(data_filtro[0], data_filtro[1]), ttl=600)
 
     fig_origem_2 = cria_grafico_pizza_plotly(origem_processo['Origem'], origem_processo['Numero de Processos'], "Processos por origem", altura=410)
-    fig_origem = cria_grafico_pizza(origem_processo,'Numero de Processos',"Origem","Processos por origem",80, 'middle')
+    fig_origem = cria_grafico_pizza(origem_processo,'Numero de Processos', "Origem","Processos por origem",80, 'middle')
     fig_tipo_processo=criar_grafico_horizontal(tipo_processo, "Numero de Processos", "Tipo de Processo", "Tipos de processo", altura_personalizada=True, altura=400)
 
     col21, col22 = st.columns(2)

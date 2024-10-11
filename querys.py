@@ -9,7 +9,7 @@ SELECT
 FROM 
     process
 WHERE 
-    DATE(createdAt) >= CURDATE() - INTERVAL 30 DAY; 
+    DATE(createdAt) >= CURDATE() - INTERVAL 300 DAY; 
 '''
 
 
@@ -24,27 +24,14 @@ FROM
 
 '''
 
-def query_conta_processo_especifico(table, id, data_inicial, data_final):
+def query_conta_processo_especifico(id, data_inicial, data_final):
     return f'''
-SELECT
-    type_process.name AS "Tipo de Processo",
-    COALESCE(COUNT(process.id), 0) AS "Numero de Processos"
-FROM
-    procon_uberlandia.type_process
-LEFT JOIN process ON
-    type_process.id = process.type_process_id
-    AND process.id IN (
-        SELECT
-            process_id
-        FROM
-            procon_uberlandia.{table}
-    )
-WHERE
-    process.type_process_id = {id}
-    AND process.createdAt BETWEEN '{data_inicial} 00:00:00' AND '{data_final} 23:59:00'
-GROUP BY
-    type_process.name;
-
+    select tp.name AS "Tipo de Processo", COUNT(p.id) AS "Numero de Processos" from procon_uberlandia.process p 
+inner join procon_uberlandia.type_process tp 
+on p.type_process_id = tp.id
+where p.createdAt BETWEEN '{data_inicial} 00:00:00' and '{data_final} 23:59:59' 
+and p.type_process_id = {id}
+group by tp.id; 
 '''
 
 
