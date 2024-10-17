@@ -94,23 +94,23 @@ GROUP BY type_user.name;
 def querry_reclamacoes_por_mes():
     return '''
 SELECT 
-    DATE_FORMAT(createdAt, '%Y/%m') AS mes_ano,
-    COUNT(*) AS "Numero de Processos"
+    DATE_FORMAT(createdAt, '%Y/%m') AS "Mês/Ano",
+    COUNT(*) AS "Número de Processos"
 FROM process
 WHERE DAYOFWEEK(createdAt) 
-GROUP BY mes_ano;
+GROUP BY DATE_FORMAT(createdAt, '%Y/%m');
 
 '''
 def querry_reclamacoes_por_mes_origem():
     return '''
 SELECT 
-    DATE_FORMAT(p.createdAt, '%Y/%m') AS mes_ano,
-    COUNT(p.id) AS "Numero de Processos",
+    DATE_FORMAT(p.createdAt, '%Y/%m') AS "Mês/Ano",
+    COUNT(p.id) AS "Número de Processos",
     o.name AS Origem
 FROM process p
 INNER JOIN origin o ON o.id = p.origin_id
 WHERE DAYOFWEEK(p.createdAt) 
-GROUP BY mes_ano, Origem;
+GROUP BY DATE_FORMAT(p.createdAt, '%Y/%m'), Origem;
 '''
 
 
@@ -119,26 +119,26 @@ GROUP BY mes_ano, Origem;
 
 def querry_reclamacoes_por_hora(data_inicial, data_final):
     return f'''
- SELECT DATE_FORMAT(createdAt, '%H') AS hora,
-    COUNT(*) AS "Numero de Processos"
+ SELECT DATE_FORMAT(createdAt, '%H') AS Hora,
+    COUNT(*) AS "Número de Processos"
     
 FROM process p
 WHERE p.createdAt BETWEEN '{data_inicial} 00:00:00' AND '{data_final} 23:59:00'
-GROUP BY hora;
+GROUP BY DATE_FORMAT(createdAt, '%H');
 
 '''
 
 
 def querry_reclamacoes_por_hora_origem(data_inicial, data_final):
     return f'''
- SELECT DATE_FORMAT(p.createdAt, '%H') AS hora,
-    COUNT(p.id) AS "Numero de Processos",
+ SELECT DATE_FORMAT(p.createdAt, '%H') AS Hora,
+    COUNT(p.id) AS "Número de Processos",
     o.name AS Origem
     
 FROM process p
 INNER JOIN origin o ON o.id = p.origin_id
 WHERE p.createdAt BETWEEN '{data_inicial} 00:00:00' AND '{data_final} 23:59:00'
-GROUP BY hora, origem;
+GROUP BY DATE_FORMAT(p.createdAt, '%H'), origem;
 
 '''
 
@@ -155,7 +155,7 @@ SELECT DAYOFWEEK(createdAt) AS dia_da_semana,
         WHEN DAYOFWEEK(createdAt) = 6 THEN 'Sexta-feira'
         WHEN DAYOFWEEK(createdAt) = 7 THEN 'Sábado'
     END AS nome_dia,
-    COUNT(*) AS "Numero de Processos"
+    COUNT(*) AS "Número de Processos"
 FROM process
 WHERE  process.createdAt BETWEEN '{data_inicial} 00:00:00' AND '{data_final} 23:59:00'
 GROUP BY dia_da_semana
@@ -174,7 +174,7 @@ SELECT DAYOFWEEK(p.createdAt) AS dia_da_semana,
         WHEN DAYOFWEEK(p.createdAt) = 6 THEN 'Sexta-feira'
         WHEN DAYOFWEEK(p.createdAt) = 7 THEN 'Sábado'
     END AS nome_dia,
-    COUNT(p.id) AS "Numero de Processos",
+    COUNT(p.id) AS "Número de Processos",
     o.name AS Origem
 
 FROM process p
@@ -233,7 +233,7 @@ ORDER BY COUNT(p.id) DESC;
 
 def query_processos_mudaram_origem():
     return f'''
-SELECT COUNT(i.id) AS Processos , ti.name AS Tipo, o.name AS Origem FROM interaction i
+SELECT COUNT(i.id) AS Interações , ti.name AS Tipo, o.name AS Origem FROM interaction i
 INNER JOIN type_interaction ti ON ti.id = i.type_interaction_id
 INNER JOIN process p ON p.id = i.process_id
 INNER JOIN origin o ON o.id = p.origin_id
@@ -245,7 +245,7 @@ ORDER BY COUNT(i.id) DESC
 
 def query_triagens(data_inicial, data_final):
     return f'''
-SELECT sa.name AS Area, ss.name AS Status, COUNT(s.id) AS Numero FROM screening s
+SELECT sa.name AS Area, ss.name AS Status, COUNT(s.id) AS Triagens FROM screening s
 INNER JOIN screening_area sa ON sa.id = s.screening_area_id
 INNER JOIN screening_status ss ON ss.id = s.screening_status_id
 WHERE s.createdAt BETWEEN '{data_inicial} 00:00:00' AND '{data_final} 23:59:00'
@@ -276,7 +276,7 @@ SELECT DAYOFWEEK(createdAt) AS dia_da_semana,
         WHEN DAYOFWEEK(createdAt) = 6 THEN 'Sexta-feira'
         WHEN DAYOFWEEK(createdAt) = 7 THEN 'Sábado'
     END AS nome_dia,
-    COUNT(*) AS "Numero de Processos"
+    COUNT(*) AS "Número de Triagens"
 FROM screening
 WHERE  screening.createdAt BETWEEN '{data_inicial} 00:00:00' AND '{data_final} 23:59:00'
 GROUP BY dia_da_semana
@@ -286,8 +286,8 @@ ORDER BY dia_da_semana
 
 def querry_triagens_por_hora(data_inicial, data_final):
     return f'''
- SELECT DATE_FORMAT(createdAt, '%H') AS hora,
-    COUNT(*) AS "Numero de Processos"
+ SELECT DATE_FORMAT(createdAt, '%H') AS Hora,
+    COUNT(*) AS "Número de Triagens"
     
 FROM screening
 WHERE screening.createdAt BETWEEN '{data_inicial} 00:00:00' AND '{data_final} 23:59:00'
@@ -298,11 +298,11 @@ GROUP BY hora;
 def querry_triagens_por_mes():
     return '''
 SELECT 
-    DATE_FORMAT(createdAt, '%Y/%m') AS mes_ano,
-    COUNT(*) AS "Numero de Processos"
+    DATE_FORMAT(createdAt, '%Y/%m') AS 'Mês/Ano',
+    COUNT(*) AS "Número de Triagens"
 FROM screening
 WHERE DAYOFWEEK(createdAt) 
-GROUP BY mes_ano;
+GROUP BY DATE_FORMAT(createdAt, '%Y/%m');
 
 '''
 ####################################################################
