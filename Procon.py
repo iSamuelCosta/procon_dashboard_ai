@@ -353,7 +353,7 @@ else:
         pdf.create_table(reclamacoes_mes)
         pdf.cell(0, 10, 'Processos por mês', 0, 0, 'C')
         pdf.ln(10)
-        pdf.create_table(reclamacao_dia[['nome_dia','Numero de Processos']])
+        pdf.create_table(reclamacao_dia[['nome_dia','Número de Processos']])
         pdf.cell(0, 10, 'Processos por dia', 0, 0, 'C')
         pdf.ln(10)
         pdf.add_page()

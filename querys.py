@@ -159,7 +159,7 @@ SELECT DAYOFWEEK(createdAt) AS dia_da_semana,
 FROM process
 WHERE  process.createdAt BETWEEN '{data_inicial} 00:00:00' AND '{data_final} 23:59:00'
 GROUP BY dia_da_semana
-ORDER BY dia_da_semana
+ORDER BY DAYOFWEEK(createdAt)
 
 '''
 def reclamacao_dia_semana_origem(data_inicial, data_final):
@@ -180,8 +180,8 @@ SELECT DAYOFWEEK(p.createdAt) AS dia_da_semana,
 FROM process p
 INNER JOIN origin o ON o.id = p.origin_id
 WHERE  p.createdAt BETWEEN '{data_inicial} 00:00:00' AND '{data_final} 23:59:00'
-GROUP BY dia_da_semana, origem;
-ORDER BY dia_da_semana
+GROUP BY dia_da_semana, origem
+ORDER BY DAYOFWEEK(p.createdAt)
 
 '''
 
@@ -280,7 +280,7 @@ SELECT DAYOFWEEK(createdAt) AS dia_da_semana,
 FROM screening
 WHERE  screening.createdAt BETWEEN '{data_inicial} 00:00:00' AND '{data_final} 23:59:00'
 GROUP BY dia_da_semana
-ORDER BY dia_da_semana
+ORDER BY DAYOFWEEK(createdAt)
 
     '''
 
