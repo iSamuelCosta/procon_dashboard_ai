@@ -188,11 +188,15 @@ else:
     def juntar_colunas(row):
         return row["dia_da_semana"] + " " + row["nome_dia"]
 
-    selecao_1_temp = st.selectbox("Selecione a origem dos processos por mês", ('Por origem', 'Todas as origens'))
+    selecao_1_temp = st.selectbox(
+        "Selecione a origem dos processos por mês", ("Por origem", "Todas as origens")
+    )
 
     reclamacoes_mes = conn.query(querry_reclamacoes_por_mes(), ttl=600)
     reclamacao_mes_origem = conn.query(querry_reclamacoes_por_mes_origem(), ttl=600)
-    fig_reclamacoes_mes = criar_grafico_linhas(reclamacoes_mes, 'Mês/Ano', "Número de Processos", "Processos por mês", 350)
+    fig_reclamacoes_mes = criar_grafico_linhas(
+        reclamacoes_mes, "Mês/Ano", "Número de Processos", "Processos por mês", 350
+    )
 
     if selecao_1_temp == "Todas as origens":
         with st.container(height=400, border=False):
@@ -206,19 +210,36 @@ else:
         )
 
         if options_1:
-            reclamacao_mes_origem=reclamacao_mes_origem[reclamacao_mes_origem['Origem'].isin(options_1)]
-            fig_reclamacoes_mes_origem = criar_grafico_varias_linhas(reclamacao_mes_origem, 'Mês/Ano', "Número de Processos", "Processos por mês", 350, "Origem" )
+            reclamacao_mes_origem = reclamacao_mes_origem[
+                reclamacao_mes_origem["Origem"].isin(options_1)
+            ]
+            fig_reclamacoes_mes_origem = criar_grafico_varias_linhas(
+                reclamacao_mes_origem,
+                "Data",
+                "Número de Processos",
+                "Processos por mês",
+                350,
+                "Origem",
+            )
 
         with st.container(height=400, border=False):
             st.altair_chart(fig_reclamacoes_mes_origem, use_container_width=True)
 
     ###########################################################################################
 
-    selecao_2_temp = st.selectbox("Selecione a origem dos processos por hora", ('Por origem', 'Todas as origens'))
+    selecao_2_temp = st.selectbox(
+        "Selecione a origem dos processos por hora", ("Por origem", "Todas as origens")
+    )
 
-    reclamacoes_hora = conn.query(querry_reclamacoes_por_hora(data_filtro[0], data_filtro[1]), ttl=600)
-    reclamacao_hora_origem = conn.query(querry_reclamacoes_por_hora_origem(data_filtro[0], data_filtro[1]), ttl=600)
-    fig_reclamacoes_hora = criar_grafico_linhas(reclamacoes_hora, 'Hora', "Número de Processos", "Processos por hora", 350)
+    reclamacoes_hora = conn.query(
+        querry_reclamacoes_por_hora(data_filtro[0], data_filtro[1]), ttl=600
+    )
+    reclamacao_hora_origem = conn.query(
+        querry_reclamacoes_por_hora_origem(data_filtro[0], data_filtro[1]), ttl=600
+    )
+    fig_reclamacoes_hora = criar_grafico_linhas(
+        reclamacoes_hora, "Hora", "Número de Processos", "Processos por hora", 350
+    )
 
     reclamacoes_hora = conn.query(
         querry_reclamacoes_por_hora(data_filtro[0], data_filtro[1]), ttl=600
@@ -242,25 +263,43 @@ else:
         )
 
         if options_2:
-            reclamacao_hora_origem=reclamacao_hora_origem[reclamacao_hora_origem['Origem'].isin(options_2)]
-            fig_reclamacoes_hora_origem = criar_grafico_varias_linhas(reclamacao_hora_origem, 'Hora', "Número de Processos", "Processos por hora", 350, "Origem" )
+            reclamacao_hora_origem = reclamacao_hora_origem[
+                reclamacao_hora_origem["Origem"].isin(options_2)
+            ]
+            fig_reclamacoes_hora_origem = criar_grafico_varias_linhas(
+                reclamacao_hora_origem,
+                "Hora",
+                "Número de Processos",
+                "Processos por hora",
+                350,
+                "Origem",
+            )
 
         with st.container(height=400, border=False):
             st.altair_chart(fig_reclamacoes_hora_origem, use_container_width=True)
 
     ##########################################################################################
-    selecao_3_temp = st.selectbox("Selecione a origem dos processos por dia", ('Por origem', 'Todas as origens'))
+    selecao_3_temp = st.selectbox(
+        "Selecione a origem dos processos por dia", ("Por origem", "Todas as origens")
+    )
 
-    reclamacao_dia=conn.query(reclamacao_dia_semana(data_filtro[0], data_filtro[1]), ttl=600)
-    reclamacao_dia['dia_da_semana']=reclamacao_dia['dia_da_semana'].astype(str)
-    reclamacao_dia['Dia'] = reclamacao_dia.apply(juntar_colunas, axis=1)
+    reclamacao_dia = conn.query(
+        reclamacao_dia_semana(data_filtro[0], data_filtro[1]), ttl=600
+    )
+    reclamacao_dia["dia_da_semana"] = reclamacao_dia["dia_da_semana"].astype(str)
+    reclamacao_dia["Dia"] = reclamacao_dia.apply(juntar_colunas, axis=1)
 
-    reclamacao_dia_origem=conn.query(reclamacao_dia_semana_origem(data_filtro[0], data_filtro[1]), ttl=600)
-    reclamacao_dia_origem['dia_da_semana']=reclamacao_dia_origem['dia_da_semana'].astype(str)
-    reclamacao_dia_origem['Dia'] = reclamacao_dia_origem.apply(juntar_colunas, axis=1)
+    reclamacao_dia_origem = conn.query(
+        reclamacao_dia_semana_origem(data_filtro[0], data_filtro[1]), ttl=600
+    )
+    reclamacao_dia_origem["dia_da_semana"] = reclamacao_dia_origem[
+        "dia_da_semana"
+    ].astype(str)
+    reclamacao_dia_origem["Dia"] = reclamacao_dia_origem.apply(juntar_colunas, axis=1)
 
-
-    fig_reclamacoes_dia = criar_grafico_linhas(reclamacao_dia, 'Dia', "Número de Processos", "Processos por dia da semana", 350)
+    fig_reclamacoes_dia = criar_grafico_linhas(
+        reclamacao_dia, "Dia", "Número de Processos", "Processos por dia da semana", 350
+    )
 
     if selecao_3_temp == "Todas as origens":
         with st.container(height=400, border=False):
@@ -274,8 +313,17 @@ else:
         )
 
         if options_3:
-            reclamacao_dia_origem=reclamacao_dia_origem[reclamacao_dia_origem['Origem'].isin(options_3)]
-            fig_reclamacoes_dia_origem = criar_grafico_varias_linhas(reclamacao_dia_origem, 'Dia', "Número de Processos", "Processos por dia da semana", 350, "Origem" )
+            reclamacao_dia_origem = reclamacao_dia_origem[
+                reclamacao_dia_origem["Origem"].isin(options_3)
+            ]
+            fig_reclamacoes_dia_origem = criar_grafico_varias_linhas(
+                reclamacao_dia_origem,
+                "Dia",
+                "Número de Processos",
+                "Processos por dia da semana",
+                350,
+                "Origem",
+            )
 
         with st.container(height=400, border=False):
             st.altair_chart(fig_reclamacoes_dia_origem, use_container_width=True)
@@ -291,8 +339,7 @@ else:
     )
 
     selecao_12_temp = st.multiselect(
-        "Selecione o tipo das reclamações",
-        empresas_mais_reclamadas["Tipo"].unique(),
+        "Selecione o tipo dos processos",
         empresas_mais_reclamadas["Tipo"].unique(),
     )
     if selecao_12_temp:
@@ -324,7 +371,17 @@ else:
 
     ###########################################################################################################
     mudaram_tipo_processo = conn.query(query_processos_mudaram_origem(), ttl=600)
-    fig_mudaras_tipo = criar_grafico_horizontal_segmento(mudaram_tipo_processo, 'Interações', "Tipo", "Mudança de Categoria","Origem","Origem",220, True, 250 )
+    fig_mudaras_tipo = criar_grafico_horizontal_segmento(
+        mudaram_tipo_processo,
+        "Interações",
+        "Tipo",
+        "Mudança de Categoria",
+        "Origem",
+        "Origem",
+        220,
+        True,
+        250,
+    )
     with st.container(height=300, border=False):
         st.altair_chart(fig_mudaras_tipo, use_container_width=True)
     #############################################################################################################
@@ -333,34 +390,57 @@ else:
         query_tempo_medio_triagem(data_filtro[0], data_filtro[1]), ttl=600
     )
 
-    fig_triagem = criar_grafico_horizontal_segmento(triagens, "Triagens", "Area", "Aréas com mais triagens", "Status", "Status da Triagem",220, True, 200)
+    fig_triagem = criar_grafico_horizontal_segmento(
+        triagens,
+        "Triagens",
+        "Area",
+        "Aréas com mais triagens",
+        "Status",
+        "Status da Triagem",
+        220,
+        True,
+        200,
+    )
 
     col61, col62 = st.columns([5, 1])
     with col61:
         with st.container(height=250, border=False):
             st.altair_chart(fig_triagem, use_container_width=True)
     with col62:
-        total_triagens = triagens['Triagens'].sum()
+        total_triagens = triagens["Triagens"].sum()
         st.metric("Número de triagens", total_triagens)
-        st.metric("Tempo médio da triagem ao atendimento", str(int(tempo_medio_triagem['Tempo'].iloc[0])) + ' Minutos')
+        st.metric(
+            "Tempo médio da triagem ao atendimento",
+            str(int(tempo_medio_triagem["Tempo"].iloc[0])) + " Minutos",
+        )
     ####################################################################################################################
 
-    triagens_mes=conn.query(querry_triagens_por_mes(), ttl=600)
-    fig_triagens_mes = criar_grafico_linhas(triagens_mes, 'Mês/Ano', "Número de Triagens", "Triagens por mês", 350)
+    triagens_mes = conn.query(querry_triagens_por_mes(), ttl=600)
+    fig_triagens_mes = criar_grafico_linhas(
+        triagens_mes, "Mês/Ano", "Número de Triagens", "Triagens por mês", 350
+    )
     with st.container(height=400, border=False):
         st.altair_chart(fig_triagens_mes, use_container_width=True)
     ##################################################################################################
 
-    triagens_hora = conn.query(querry_triagens_por_hora(data_filtro[0], data_filtro[1]), ttl=600)
-    fig_triagens_hora = criar_grafico_linhas(triagens_hora, 'Hora', "Número de Triagens", "Triagens por hora", 350)
+    triagens_hora = conn.query(
+        querry_triagens_por_hora(data_filtro[0], data_filtro[1]), ttl=600
+    )
+    fig_triagens_hora = criar_grafico_linhas(
+        triagens_hora, "Hora", "Número de Triagens", "Triagens por hora", 350
+    )
     with st.container(height=400, border=False):
         st.altair_chart(fig_triagens_hora, use_container_width=True)
     ######################################################################################################
 
-    triagens_dia=conn.query(query_triagens_por_dia(data_filtro[0], data_filtro[1]), ttl=600)
-    triagens_dia['dia_da_semana']=triagens_dia['dia_da_semana'].astype(str)
-    triagens_dia['Dia'] = triagens_dia.apply(juntar_colunas, axis=1)
-    fig_triagens_dia = criar_grafico_linhas(triagens_dia, 'Dia', "Número de Triagens", "Triagens por dia da semana", 350)
+    triagens_dia = conn.query(
+        query_triagens_por_dia(data_filtro[0], data_filtro[1]), ttl=600
+    )
+    triagens_dia["dia_da_semana"] = triagens_dia["dia_da_semana"].astype(str)
+    triagens_dia["Dia"] = triagens_dia.apply(juntar_colunas, axis=1)
+    fig_triagens_dia = criar_grafico_linhas(
+        triagens_dia, "Dia", "Número de Triagens", "Triagens por dia da semana", 350
+    )
     with st.container(height=400, border=False):
         st.altair_chart(fig_triagens_dia, use_container_width=True)
 
@@ -479,8 +559,8 @@ else:
         pdf.create_table(reclamacoes_mes)
         pdf.cell(0, 10, "Processos por mês", 0, 0, "C")
         pdf.ln(10)
-        pdf.create_table(reclamacao_dia[['nome_dia','Número de Processos']])
-        pdf.cell(0, 10, 'Processos por dia', 0, 0, 'C')
+        pdf.create_table(reclamacao_dia[["nome_dia", "Número de Processos"]])
+        pdf.cell(0, 10, "Processos por dia", 0, 0, "C")
         pdf.ln(10)
         pdf.add_page()
         if not escolhas:

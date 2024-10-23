@@ -26,8 +26,8 @@ FROM
 
 def query_conta_processo_especifico(id, data_inicial, data_final):
     return f"""
-    select tp.name AS "Tipo de Processo", COUNT(p.id) AS "Numero de Processos" from procon_uberlandia.process p 
-inner join procon_uberlandia.type_process tp 
+    select tp.name AS "Tipo de Processo", COUNT(p.id) AS "Numero de Processos" from process p 
+inner join type_process tp 
 on p.type_process_id = tp.id
 where p.createdAt BETWEEN '{data_inicial} 00:00:00' and '{data_final} 23:59:59' 
 and p.type_process_id = {id}
@@ -37,13 +37,17 @@ group by tp.id;
 
 def query_processo_empresas_tipo(data_inicial, data_final):
     return f"""
-SELECT pin.involved as cnpj, COUNT(p.id) as Processos, tp.name AS Tipo FROM process_involved pin
-JOIN process p ON p.id = pin.process_id
-JOIN type_process tp ON tp.id = p.type_process_id
-WHERE pin.type_user_id = 1
-AND p.createdAt BETWEEN '{data_inicial} 00:00:00' AND '{data_final} 23:59:59'
-GROUP BY pin.involved, tp.name 
-ORDER BY COUNT(p.id) DESC
+select pi.involved as "cnpj", count(DISTINCT pi.process_id) as "Processos", tp.name  as "Tipo"
+from process_involved pi
+inner join process p 
+left join type_process tp 
+on p.type_process_id = tp.id 
+on pi.process_id = p.id
+where pi.type_user_id = 1
+and p.active = 1
+and p.createdAt BETWEEN '{data_inicial} 00:00:00' AND '{data_final} 23:59:59'
+group by pi.involved, tp.id 
+order by Processos desc;
 """
 
 
@@ -98,7 +102,7 @@ GROUP BY type_user.name;
 
 
 def querry_reclamacoes_por_mes():
-    return '''
+    return """
 SELECT 
     DATE_FORMAT(createdAt, '%Y/%m') AS "Mês/Ano",
     COUNT(*) AS "Número de Processos"
@@ -114,14 +118,24 @@ FROM process p
 INNER JOIN origin o ON o.id = p.origin_id
 WHERE DAYOFWEEK(p.createdAt) 
 GROUP BY DATE_FORMAT(p.createdAt, '%Y/%m'), Origem;
-'''
+"""
 
 
-
+def querry_reclamacoes_por_mes_origem():
+    return """
+SELECT 
+    DATE_FORMAT(p.createdAt, '%m/%Y') AS "Data",
+    COUNT(p.id) AS "Número de Processos",
+    o.name AS Origem
+FROM process p
+INNER JOIN origin o ON o.id = p.origin_id
+GROUP BY Data, Origem
+order by Data ASC;
+"""
 
 
 def querry_reclamacoes_por_hora(data_inicial, data_final):
-    return f'''
+    return f"""
  SELECT DATE_FORMAT(createdAt, '%H') AS Hora,
     COUNT(*) AS "Número de Processos"
     
@@ -133,7 +147,7 @@ GROUP BY DATE_FORMAT(createdAt, '%H');
 
 
 def querry_reclamacoes_por_hora_origem(data_inicial, data_final):
-    return f'''
+    return f"""
  SELECT DATE_FORMAT(p.createdAt, '%H') AS Hora,
     COUNT(p.id) AS "Número de Processos",
     o.name AS Origem
@@ -141,7 +155,6 @@ FROM process p
 INNER JOIN origin o ON o.id = p.origin_id
 WHERE p.createdAt BETWEEN '{data_inicial} 00:00:00' AND '{data_final} 23:59:00'
 GROUP BY DATE_FORMAT(p.createdAt, '%H'), origem;
-
 """
 
 
@@ -239,7 +252,7 @@ ORDER BY COUNT(p.id) DESC;
 
 
 def query_processos_mudaram_origem():
-    return f'''
+    return f"""
 SELECT COUNT(i.id) AS Interações , ti.name AS Tipo, o.name AS Origem FROM interaction i
 INNER JOIN type_interaction ti ON ti.id = i.type_interaction_id
 INNER JOIN process p ON p.id = i.process_id
@@ -251,7 +264,7 @@ ORDER BY COUNT(i.id) DESC
 
 
 def query_triagens(data_inicial, data_final):
-    return f'''
+    return f"""
 SELECT sa.name AS Area, ss.name AS Status, COUNT(s.id) AS Triagens FROM screening s
 INNER JOIN screening_area sa ON sa.id = s.screening_area_id
 INNER JOIN screening_status ss ON ss.id = s.screening_status_id
@@ -295,7 +308,7 @@ ORDER BY DAYOFWEEK(createdAt)
 
 
 def querry_triagens_por_hora(data_inicial, data_final):
-    return f'''
+    return f"""
  SELECT DATE_FORMAT(createdAt, '%H') AS Hora,
     COUNT(*) AS "Número de Triagens"
     
@@ -334,7 +347,7 @@ SELECT
     type_process.name AS "Tipo de Processo",
     COALESCE(COUNT(process.id), 0) AS "Numero de Processos"
 FROM
-    procon_uberlandia.type_process
+    type_process
 INNER JOIN process ON
     type_process.id = process.type_process_id
     
@@ -596,7 +609,7 @@ select
 	SUM(CASE WHEN DATE_FORMAT(i.createdAt, '%m') = '12' THEN 1 ELSE 0 END) AS Dezembro,
 	count(i.id) as Total
 from
-	procon_uberlandia.interaction i
+	interaction i
 inner join procon_main.sec_users_groups sug 
 on
 	i.`from` = sug.login
@@ -632,7 +645,7 @@ select
 	SUM(CASE WHEN DATE_FORMAT(i.createdAt, '%m') = '12' THEN 1 ELSE 0 END) AS Dezembro,
 	count(i.id) as Total
 from
-	procon_uberlandia.interaction i
+	interaction i
 inner join procon_main.sec_users_groups sug 
 on
 	i.`from` = sug.login
@@ -671,8 +684,8 @@ from
 	(select p.id as process_id,
 i.`from`,
 i.createdAt
-from procon_uberlandia.process p 
-inner join procon_uberlandia.interaction i 
+from process p 
+inner join interaction i 
 on p.id = i.process_id 
 where i.type_interaction_id in ({ids}) and i.createdAt BETWEEN '{data_inicial} 00:00:00' AND '{data_final} 23:59:59'
 group by p.id  
@@ -711,8 +724,8 @@ from
 	(select p.id as process_id,
 i.`from`,
 i.createdAt
-from procon_uberlandia.process p 
-inner join procon_uberlandia.interaction i 
+from process p 
+inner join interaction i 
 on p.id = i.process_id 
 where i.type_interaction_id in {ids} and i.createdAt BETWEEN '{data_inicial} 00:00:00' AND '{data_final} 23:59:59'
 group by p.id 
@@ -748,7 +761,7 @@ select
 	SUM(CASE WHEN DATE_FORMAT(i.createdAt, '%m') = '12' THEN 1 ELSE 0 END) AS Dezembro,
 	count(i.id) as Total
 from
-	procon_uberlandia.interaction i
+	interaction i
 inner join procon_main.sec_users_groups sug 
 on
 	i.`from` = sug.login
@@ -783,7 +796,7 @@ select
 	SUM(CASE WHEN DATE_FORMAT(i.createdAt, '%m') = '12' THEN 1 ELSE 0 END) AS Dezembro,
 	count(i.id) as Total
 from
-	procon_uberlandia.interaction i
+	interaction i
 inner join procon_main.sec_users_groups sug 
 on
 	i.`from` = sug.login
