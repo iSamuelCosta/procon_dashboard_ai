@@ -387,7 +387,9 @@ else:
     # with st.container(height=400, border=False):
     #   st.altair_chart(fig_empresas_reclamadas_inte, use_container_width=True)
 
+
     ###########################################################################################################
+
     mudaram_tipo_processo = conn.query(query_processos_mudaram_origem(), ttl=600)
     fig_mudaras_tipo = criar_grafico_horizontal_segmento(
         mudaram_tipo_processo,
@@ -402,6 +404,25 @@ else:
     )
     with st.container(height=300, border=False):
         st.altair_chart(fig_mudaras_tipo, use_container_width=True)
+
+
+    ###########################################################################################################
+
+
+    audiencias = conn.query(audiencias_por_status(data_filtro[0], data_filtro[1]), ttl=600)
+    fig_audiencias = criar_grafico_horizontal(
+        audiencias,
+        "Audiências",
+        "Status",
+        "Audiências",
+        altura_personalizada=True,
+        altura=400,
+    )
+
+    with st.container(height=400, border=False):
+            st.altair_chart(fig_audiencias, use_container_width=True)
+
+
     #############################################################################################################
     triagens = conn.query(query_triagens(data_filtro[0], data_filtro[1]), ttl=600)
     tempo_medio_triagem = conn.query(
