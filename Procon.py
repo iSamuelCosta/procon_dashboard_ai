@@ -172,17 +172,34 @@ else:
         acordos_celebrados_por_tipo_de_processo(data_filtro[0], data_filtro[1]), ttl=600
     )
     print(acordos_celebrados_por_tipo_de_processo(data_filtro[0], data_filtro[1]))
-    fig_acordos_celebrados = criar_grafico_horizontal(
+    fig_acordos_celebrados = criar_grafico_horizontal_segmento(
         acordos_celebrados,
         "Processos",
         "Tipo de Processo",
         "Acordos Celebrados",
+        "Origem",
+        "Origem",
+        220,
+        True,
+        400,
+    )
+
+    with st.container(height=400, border=False):
+        st.altair_chart(fig_acordos_celebrados, use_container_width=True)
+        
+        
+       audiencias = conn.query(audiencias_por_status(data_filtro[0], data_filtro[1]), ttl=600)
+    fig_audiencias = criar_grafico_horizontal(
+        audiencias,
+        "Audiências",
+        "Status",
+        "Audiências",
         altura_personalizada=True,
         altura=400,
     )
 
     with st.container(height=400, border=False):
-        st.altair_chart(fig_acordos_celebrados, use_container_width=True)
+            st.altair_chart(fig_audiencias, use_container_width=True)
 
     #############################################################################################################
 
@@ -393,7 +410,9 @@ else:
     # with st.container(height=400, border=False):
     #   st.altair_chart(fig_empresas_reclamadas_inte, use_container_width=True)
 
+
     ###########################################################################################################
+
     # mudaram_tipo_processo = conn.query(query_processos_mudaram_origem(), ttl=600)
     # fig_mudaras_tipo = criar_grafico_horizontal_segmento(
     #     mudaram_tipo_processo,
@@ -408,6 +427,7 @@ else:
     # )
     # with st.container(height=300, border=False):
     #     st.altair_chart(fig_mudaras_tipo, use_container_width=True)
+
     #############################################################################################################
     st.header("Triagens")
     triagens = conn.query(query_triagens(data_filtro[0], data_filtro[1]), ttl=600)

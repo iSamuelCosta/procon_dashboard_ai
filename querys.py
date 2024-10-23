@@ -919,8 +919,9 @@ GROUP BY mes_ano;
 
 def acordos_celebrados_por_tipo_de_processo(data_inicial, data_final):
     return f"""
-SELECT COUNT(*) AS "Processos", tp.name AS "Tipo de Processo" FROM (
-SELECT count(i.process_id), p.type_process_id
+SELECT COUNT(*) AS "Processos", tp.name AS "Tipo de Processo", o.name AS "Origem"
+FROM (
+SELECT COUNT(i.process_id), p.type_process_id, p.origin_id
 FROM process p
 INNER JOIN interaction i ON i.process_id = p.id
 WHERE p.id IN (
@@ -929,5 +930,16 @@ FROM interaction
 WHERE type_interaction_id IN (249, 257, 251, 111, 252) AND i.createdAt BETWEEN '{data_inicial}' AND '{data_final} 23:59:59')
 GROUP BY i.process_id
 ORDER BY i.process_id
-) AS x INNER JOIN type_process tp ON tp.id = x.type_process_id GROUP BY x.type_process_id
+) AS x
+INNER JOIN type_process tp ON tp.id = x.type_process_id 
+INNER JOIN origin o ON o.id = x.origin_id
+GROUP BY x.type_process_id, x.origin_id
+"""
+
+def audiencias_por_status(data_inicial, data_final):
+    return f"""
+SELECT count(mc.id) as "Audiências", ms.name as "Status" 
+FROM meet_calendar mc left join meet_status ms ON ms.id = mc.meet_status_id 
+WHERE mc.start_date BETWEEN '{data_inicial}' AND '{data_final}'
+GROUP BY mc.meet_status_id
 """
