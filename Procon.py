@@ -188,7 +188,7 @@ else:
         st.altair_chart(fig_acordos_celebrados, use_container_width=True)
         
         
-       audiencias = conn.query(audiencias_por_status(data_filtro[0], data_filtro[1]), ttl=600)
+    audiencias = conn.query(audiencias_por_status(data_filtro[0], data_filtro[1]), ttl=600)
     fig_audiencias = criar_grafico_horizontal(
         audiencias,
         "Audiências",
