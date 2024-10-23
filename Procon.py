@@ -165,6 +165,24 @@ else:
 
     ##############################################################################################################
 
+    acordos_celebrados = conn.query(acordos_celebrados_por_tipo_de_processo(data_filtro[0], data_filtro[1]), ttl=600)
+    print(acordos_celebrados_por_tipo_de_processo(data_filtro[0], data_filtro[1]))
+    fig_acordos_celebrados = criar_grafico_horizontal(
+        acordos_celebrados,
+        "Processos",
+        "Tipo de Processo",
+        "Acordos Celebrados",
+        altura_personalizada=True,
+        altura=400,
+    )
+
+    with st.container(height=400, border=False):
+            st.altair_chart(fig_acordos_celebrados, use_container_width=True)
+
+            
+    #############################################################################################################
+
+
     classifica = conn.query(querry_classifica(data_filtro[0], data_filtro[1]), ttl=600)
     classifica["all"] = "Todos"
     fig_classifica = cria_tree_map(
