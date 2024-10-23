@@ -896,3 +896,11 @@ GROUP BY i.process_id
 ORDER BY i.process_id
 ) AS x INNER JOIN type_process tp ON tp.id = x.type_process_id GROUP BY x.type_process_id
 """
+
+def audiencias_por_status(data_inicial, data_final):
+    return f"""
+SELECT count(mc.id) as "Audiências", ms.name as "Status" 
+FROM meet_calendar mc left join meet_status ms ON ms.id = mc.meet_status_id 
+WHERE mc.start_date BETWEEN '{data_inicial}' AND '{data_final}'
+GROUP BY mc.meet_status_id
+"""
