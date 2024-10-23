@@ -73,6 +73,7 @@ if len(data_filtro) < 2:
 
 else:
 
+    st.markdown("#")
     ############################################################################################################################################
     n_reclamacao_individual = conn.query(
         query_conta_processo_especifico(2, data_filtro[0], data_filtro[1]), ttl=600
@@ -99,7 +100,9 @@ else:
         ]
     )
 
-    col11, col12, col13, col14, col15 = st.columns(5)
+    col11, col12, col13, col14, col15 = st.columns(
+        5, vertical_alignment="bottom", gap="large"
+    )
 
     def display_metric(metric_name, data_series):
         if not data_series.empty and all(
@@ -165,6 +168,41 @@ else:
 
     ##############################################################################################################
 
+    acordos_celebrados = conn.query(
+        acordos_celebrados_por_tipo_de_processo(data_filtro[0], data_filtro[1]), ttl=600
+    )
+    print(acordos_celebrados_por_tipo_de_processo(data_filtro[0], data_filtro[1]))
+    fig_acordos_celebrados = criar_grafico_horizontal_segmento(
+        acordos_celebrados,
+        "Processos",
+        "Tipo de Processo",
+        "Acordos Celebrados",
+        "Origem",
+        "Origem",
+        220,
+        True,
+        400,
+    )
+
+    with st.container(height=400, border=False):
+        st.altair_chart(fig_acordos_celebrados, use_container_width=True)
+        
+        
+       audiencias = conn.query(audiencias_por_status(data_filtro[0], data_filtro[1]), ttl=600)
+    fig_audiencias = criar_grafico_horizontal(
+        audiencias,
+        "Audiências",
+        "Status",
+        "Audiências",
+        altura_personalizada=True,
+        altura=400,
+    )
+
+    with st.container(height=400, border=False):
+            st.altair_chart(fig_audiencias, use_container_width=True)
+
+    #############################################################################################################
+
     classifica = conn.query(querry_classifica(data_filtro[0], data_filtro[1]), ttl=600)
     classifica["all"] = "Todos"
     fig_classifica = cria_tree_map(
@@ -185,6 +223,8 @@ else:
     classificacao_unicos = classifica["Classificação 1"].unique()
 
     ##########################################################################################################
+    st.header("Processos por Mês/Dia/Hora")
+
     def juntar_colunas(row):
         return row["dia_da_semana"] + " " + row["nome_dia"]
 
@@ -329,38 +369,39 @@ else:
             st.altair_chart(fig_reclamacoes_dia_origem, use_container_width=True)
 
     #####################################################################################################
+    st.header("Ranking de Empresas")
     cnpj_mais_reclamado_tipo = conn.query(
         query_processo_empresas_tipo(data_filtro[0], data_filtro[1]), ttl=600
-    )
-    lista_cnpj = cnpj_mais_reclamado_tipo["cnpj"].to_list()
-    nomes_empresas = conn2.query(query_pega_nome_empresa_lista(lista_cnpj), ttl=600)
-    empresas_mais_reclamadas = pd.merge(
-        cnpj_mais_reclamado_tipo, nomes_empresas, on="cnpj", how="inner"
-    )
-
+    ).head(1000)
     selecao_12_temp = st.multiselect(
         "Selecione o tipo dos processos",
-        empresas_mais_reclamadas["Tipo"].unique(),
+        cnpj_mais_reclamado_tipo["Tipo"].unique(),
+        cnpj_mais_reclamado_tipo["Tipo"].unique(),
     )
-    if selecao_12_temp:
-        empresas_mais_reclamadas = empresas_mais_reclamadas[
-            empresas_mais_reclamadas["Tipo"].isin(selecao_12_temp)
-        ]
 
-        fig_empresas_reclamadas_tip = criar_grafico_horizontal_segmento(
-            empresas_mais_reclamadas,
-            "Processos",
-            "Nome",
-            "Empresas com mais processos",
-            "Tipo",
-            "Tipo de Processo",
-            180,
-            True,
-            (empresas_mais_reclamadas.shape[0]) * 22,
-        )
+    cnpj_mais_reclamado_tipo.index += 1
 
-        with st.container(height=400, border=False):
-            st.altair_chart(fig_empresas_reclamadas_tip, use_container_width=True)
+    empresas_mais_reclamadas = cnpj_mais_reclamado_tipo[
+        cnpj_mais_reclamado_tipo["Tipo"].isin(selecao_12_temp)
+    ].sort_values(by="Processos", ascending=False)
+
+    fig_empresas_reclamadas_tip = criar_grafico_horizontal_segmento(
+        empresas_mais_reclamadas,
+        "Processos",
+        "" "Nome",
+        "Empresas com mais processos",
+        "Tipo",
+        "Tipo de Processo",
+        180,
+        True,
+        (empresas_mais_reclamadas.shape[0]) * 22,
+    )
+
+    with st.container(height=400, border=False):
+        st.altair_chart(fig_empresas_reclamadas_tip, use_container_width=True)
+
+    st.dataframe(empresas_mais_reclamadas, height=400, use_container_width=True)
+
     #######################################################################################################
     # cnpj_empresa_interecao = conn.query(query_empres_processos_ultima_interacao(data_filtro[0],data_filtro[1]), ttl=600)
     # empresa_reclamadas_interacao = pd.merge(cnpj_empresa_interecao, nomes_empresas, on='cnpj', how='inner')
@@ -369,22 +410,26 @@ else:
     # with st.container(height=400, border=False):
     #   st.altair_chart(fig_empresas_reclamadas_inte, use_container_width=True)
 
+
     ###########################################################################################################
-    mudaram_tipo_processo = conn.query(query_processos_mudaram_origem(), ttl=600)
-    fig_mudaras_tipo = criar_grafico_horizontal_segmento(
-        mudaram_tipo_processo,
-        "Interações",
-        "Tipo",
-        "Mudança de Categoria",
-        "Origem",
-        "Origem",
-        220,
-        True,
-        250,
-    )
-    with st.container(height=300, border=False):
-        st.altair_chart(fig_mudaras_tipo, use_container_width=True)
+
+    # mudaram_tipo_processo = conn.query(query_processos_mudaram_origem(), ttl=600)
+    # fig_mudaras_tipo = criar_grafico_horizontal_segmento(
+    #     mudaram_tipo_processo,
+    #     "Interações",
+    #     "Tipo",
+    #     "Mudança de Categoria",
+    #     "Origem",
+    #     "Origem",
+    #     220,
+    #     True,
+    #     250,
+    # )
+    # with st.container(height=300, border=False):
+    #     st.altair_chart(fig_mudaras_tipo, use_container_width=True)
+
     #############################################################################################################
+    st.header("Triagens")
     triagens = conn.query(query_triagens(data_filtro[0], data_filtro[1]), ttl=600)
     tempo_medio_triagem = conn.query(
         query_tempo_medio_triagem(data_filtro[0], data_filtro[1]), ttl=600
@@ -417,7 +462,7 @@ else:
 
     triagens_mes = conn.query(querry_triagens_por_mes(), ttl=600)
     fig_triagens_mes = criar_grafico_linhas(
-        triagens_mes, "Mês/Ano", "Número de Triagens", "Triagens por mês", 350
+        triagens_mes, "Mês/Ano", "Número de Triagens", "Triagens por mês", 400
     )
     with st.container(height=400, border=False):
         st.altair_chart(fig_triagens_mes, use_container_width=True)
@@ -427,7 +472,7 @@ else:
         querry_triagens_por_hora(data_filtro[0], data_filtro[1]), ttl=600
     )
     fig_triagens_hora = criar_grafico_linhas(
-        triagens_hora, "Hora", "Número de Triagens", "Triagens por hora", 350
+        triagens_hora, "Hora", "Número de Triagens", "Triagens por hora", 400
     )
     with st.container(height=400, border=False):
         st.altair_chart(fig_triagens_hora, use_container_width=True)
@@ -439,12 +484,13 @@ else:
     triagens_dia["dia_da_semana"] = triagens_dia["dia_da_semana"].astype(str)
     triagens_dia["Dia"] = triagens_dia.apply(juntar_colunas, axis=1)
     fig_triagens_dia = criar_grafico_linhas(
-        triagens_dia, "Dia", "Número de Triagens", "Triagens por dia da semana", 350
+        triagens_dia, "Dia", "Número de Triagens", "Triagens por dia da semana", 400
     )
     with st.container(height=400, border=False):
         st.altair_chart(fig_triagens_dia, use_container_width=True)
 
     ###############################################################################################################
+    st.header("Relatórios")
     with st.expander("Gerar relátorios"):
         operadores = conn.query(
             reclamacao_por_operador(data_filtro[0], data_filtro[1]), ttl=600

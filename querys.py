@@ -9,7 +9,7 @@ SELECT
 FROM 
     process
 WHERE 
-    DATE(createdAt) >= CURDATE() - INTERVAL 300 DAY; 
+    DATE(createdAt) >= CURDATE() - INTERVAL 30 DAY; 
 """
 
 
@@ -37,6 +37,26 @@ group by tp.id;
 
 def query_processo_empresas_tipo(data_inicial, data_final):
     return f"""
+SELECT  COALESCE(c.trade_name, COALESCE(c.corporate_name , "")) AS Nome, 
+        COALESCE(count(DISTINCT pi.process_id), 0) as Processos, 
+        COALESCE(tp.name, "") as Tipo  
+from procon_uberlandia.process_involved pi
+inner join procon_uberlandia.process p
+on pi.process_id = p.id 
+left join procon_uberlandia.type_process tp 
+on p.type_process_id = tp.id 
+Left JOIN procon_main.company c 
+ON c.cnpj = pi.involved
+where p.type_process_id in (1, 2, 3, 4, 5, 6) 
+and pi.type_user_id = 1
+and p.active = 1
+and p.createdAt BETWEEN '{data_inicial} 00:00:00' and '{data_final} 23:59:59'
+group by pi.involved, tp.id 
+order by Processos DESC;
+"""
+
+
+"""
 select pi.involved as "cnpj", count(DISTINCT pi.process_id) as "Processos", tp.name  as "Tipo"
 from process_involved pi
 inner join process p 
@@ -49,12 +69,26 @@ and p.createdAt BETWEEN '{data_inicial} 00:00:00' AND '{data_final} 23:59:59'
 group by pi.involved, tp.id 
 order by Processos desc;
 """
+"""
+SELECT c.trade_name AS Nome, count(DISTINCT pi.process_id) as "Processos", tp.name  as "Tipo"
+from procon_uberlandia.process_involved pi
+inner join procon_uberlandia.process p 
+left join procon_uberlandia.type_process tp 
+on p.type_process_id = tp.id 
+on pi.process_id = p.id
+JOIN procon_main.company c ON c.cnpj = pi.involved
+where pi.type_user_id = 1
+and p.active = 1
+and p.createdAt BETWEEN {data_inicial} 00:00:00' AND '{data_final} 23:59:59'
+group by pi.involved, tp.id 
+order by Processos desc;
+"""
 
 
 def query_pega_nome_empresa_lista(lista):
     cnpjs = ", ".join([f"'{cnpj}'" for cnpj in lista])
     return f"""
-SELECT trade_name as Nome, cnpj FROM company c
+SELECT concat(trade_name, ' ') as Nome, cnpj FROM company c
 WHERE c.cnpj IN ({cnpjs})
 """
 
@@ -880,4 +914,32 @@ SELECT
 FROM interaction i 
 WHERE i.`from`='{cpf}' and i.createdAt BETWEEN '{data_inicial}' AND '{data_final} 23:59:59'
 GROUP BY mes_ano;
+"""
+
+
+def acordos_celebrados_por_tipo_de_processo(data_inicial, data_final):
+    return f"""
+SELECT COUNT(*) AS "Processos", tp.name AS "Tipo de Processo", o.name AS "Origem"
+FROM (
+SELECT COUNT(i.process_id), p.type_process_id, p.origin_id
+FROM process p
+INNER JOIN interaction i ON i.process_id = p.id
+WHERE p.id IN (
+SELECT process_id
+FROM interaction
+WHERE type_interaction_id IN (249, 257, 251, 111, 252) AND i.createdAt BETWEEN '{data_inicial}' AND '{data_final} 23:59:59')
+GROUP BY i.process_id
+ORDER BY i.process_id
+) AS x
+INNER JOIN type_process tp ON tp.id = x.type_process_id 
+INNER JOIN origin o ON o.id = x.origin_id
+GROUP BY x.type_process_id, x.origin_id
+"""
+
+def audiencias_por_status(data_inicial, data_final):
+    return f"""
+SELECT count(mc.id) as "Audiências", ms.name as "Status" 
+FROM meet_calendar mc left join meet_status ms ON ms.id = mc.meet_status_id 
+WHERE mc.start_date BETWEEN '{data_inicial}' AND '{data_final}'
+GROUP BY mc.meet_status_id
 """
