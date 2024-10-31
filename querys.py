@@ -943,3 +943,13 @@ FROM meet_calendar mc left join meet_status ms ON ms.id = mc.meet_status_id
 WHERE mc.start_date BETWEEN '{data_inicial}' AND '{data_final}'
 GROUP BY mc.meet_status_id
 """
+
+def validate_user_session(session):
+    return f"""
+SELECT sug.login as session, su.login, sug.group_id 
+FROM procon_main.sec_users su
+LEFT JOIN procon_main.sec_users_groups sug
+ON su.login = sug.login
+WHERE sug.login = {session}
+AND sug.group_id = 1 IN (1, 37, 42);
+"""
