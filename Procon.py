@@ -67,18 +67,20 @@ with last_coco:
 
 ##################
 
-session = st.query_params["session"];
-# session = jwt.encode({"session": session}, "38c0d94037434816b99f51ea5051ffea", algorithm="HS256")
-session = jwt.decode(session, "38c0d94037434816b99f51ea5051ffea", algorithms="HS256")
-
-
-user_authenticated = conn.query(validate_user_session(session['session']))
-
 @st.dialog("Usuário não autorizado", width="large",)
 def auth_dialog():
         st.write("Caso deseje solicitar acesso entre em contato com procon@uberlandia.mg.gov.br")
         st.button("Sair")
         st.stop()
+        
+try:
+    session = st.query_params["session"];
+    # session = jwt.encode({"session": session}, "38c0d94037434816b99f51ea5051ffea", algorithm="HS256")
+    session = jwt.decode(session, "38c0d94037434816b99f51ea5051ffea", algorithms="HS256")
+    user_authenticated = conn.query(validate_user_session(session['session']))
+except:
+    auth_dialog()
+
 
 if(len(user_authenticated) == 0):
     auth_dialog()
