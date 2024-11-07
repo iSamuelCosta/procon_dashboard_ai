@@ -67,24 +67,33 @@ with last_coco:
 
 ##################
 
-@st.dialog("Usuário não autorizado", width="large",)
+
+@st.dialog(
+    "Usuário não autorizado",
+    width="large",
+)
 def auth_dialog():
-        st.write("Caso deseje solicitar acesso entre em contato com procon@uberlandia.mg.gov.br")
-        st.button("Sair")
-        st.stop()
-        
+    st.write(
+        "Caso deseje solicitar acesso entre em contato com procon@uberlandia.mg.gov.br"
+    )
+    st.button("Sair")
+    st.stop()
+
+
 try:
-    session = st.query_params["session"];
+    session = st.query_params["session"]
     # session = jwt.encode({"session": session}, "38c0d94037434816b99f51ea5051ffea", algorithm="HS256")
-    session = jwt.decode(session, "38c0d94037434816b99f51ea5051ffea", algorithms="HS256")
-    user_authenticated = conn.query(validate_user_session(session['session']))
+    session = jwt.decode(
+        session, "38c0d94037434816b99f51ea5051ffea", algorithms="HS256"
+    )
+    user_authenticated = conn.query(validate_user_session(session["session"]))
 except:
     auth_dialog()
 
 
-if(len(user_authenticated) == 0):
+if len(user_authenticated) == 0:
     auth_dialog()
-    
+
 if len(data_filtro) < 2:
 
     with st.spinner("Esperando uma segunda data..."):
@@ -205,9 +214,10 @@ else:
 
     with st.container(height=400, border=False):
         st.altair_chart(fig_acordos_celebrados, use_container_width=True)
-        
-        
-    audiencias = conn.query(audiencias_por_status(data_filtro[0], data_filtro[1]), ttl=600)
+
+    audiencias = conn.query(
+        audiencias_por_status(data_filtro[0], data_filtro[1]), ttl=600
+    )
     fig_audiencias = criar_grafico_horizontal(
         audiencias,
         "Audiências",
@@ -218,12 +228,13 @@ else:
     )
 
     with st.container(height=400, border=False):
-            st.altair_chart(fig_audiencias, use_container_width=True)
+        st.altair_chart(fig_audiencias, use_container_width=True)
 
     #############################################################################################################
 
     classifica = conn.query(querry_classifica(data_filtro[0], data_filtro[1]), ttl=600)
-    classifica["all"] = "Todos"
+
+    classifica["all"] = "Classificações"
     fig_classifica = cria_tree_map(
         classifica,
         [
@@ -236,8 +247,21 @@ else:
         "Total",
         1000,
     )
+
     with st.container(height=1000, border=False):
         st.plotly_chart(fig_classifica, use_container_width=True)
+
+    classifica2 = conn.query(
+        query_classificacao_empresa(data_filtro[0], data_filtro[1]),
+    )
+
+    classifica2.index += 1
+
+    st.dataframe(
+        classifica2,
+        height=600,
+        use_container_width=True,
+    )
 
     classificacao_unicos = classifica["Classificação 1"].unique()
 
@@ -428,7 +452,6 @@ else:
     # fig_empresas_reclamadas_inte = criar_grafico_horizontal_segmento(empresa_reclamadas_interacao, 'Processos', 'Nome', "Processos por interação", 'tipo', "Ultima interação",180, True,  (empresa_reclamadas_interacao.shape[0])*22)
     # with st.container(height=400, border=False):
     #   st.altair_chart(fig_empresas_reclamadas_inte, use_container_width=True)
-
 
     ###########################################################################################################
 
