@@ -105,6 +105,53 @@ def querry_classificacao(classifica, data_inicial, data_final):
 """
 
 
+def query_classificacao_empresa(data_inicial, data_final):
+    return f"""
+select
+	c1.name as "Classificação 1",
+	c2.name as "Classificação 2",
+	c3.name as "Classificação 3",
+	c4.name as "Classificação 4",
+	p.process_number as "Número de Processo",
+	tp.name as "Tipo de Processo",
+	DATE_FORMAT(p.createdAt, "%d/%m/%Y %H:%i") as "Criado em",
+	DATE_FORMAT(p.createdAt, "%m/%Y") as "Mes de Criação",
+	c.cnpj as "CNPJ",
+	c.trade_name as "Nome Fantasia",
+	c.corporate_name as "Razão Social"
+from
+	procon_uberlandia.process p
+inner join procon_uberlandia.process_involved pi
+on
+	p.id = pi.process_id
+inner join procon_main.company c 
+on
+	pi.involved = c.cnpj
+inner join procon_uberlandia.process_classification pc 
+on
+	p.id = pc.process_id
+inner join procon_uberlandia.classification c1
+on
+	pc.classification_id1 = c1.id
+inner join procon_uberlandia.classification c2
+on
+	pc.classification_id2 = c2.id
+inner join procon_uberlandia.classification c3
+on
+	pc.classification_id3 = c3.id
+inner join procon_uberlandia.classification c4
+on
+	pc.classification_id4 = c4.id
+inner join procon_uberlandia.type_process tp 
+on p.type_process_id = tp.id 
+where
+	pi.type_user_id = 1
+	and c.corporate_name not like '%teste%'
+    and p.createdAt BETWEEN '{data_inicial} 00:00:00' AND '{data_final} 23:59:59'
+order by c1.name, c2.name, c3.name, c4.name ASC
+	"""
+
+
 def querry_classifica(data_inicial, data_final):
     return f"""
 SELECT cl1.name as "Classificação 1", 
@@ -936,10 +983,22 @@ INNER JOIN origin o ON o.id = x.origin_id
 GROUP BY x.type_process_id, x.origin_id
 """
 
+
 def audiencias_por_status(data_inicial, data_final):
     return f"""
 SELECT count(mc.id) as "Audiências", ms.name as "Status" 
 FROM meet_calendar mc left join meet_status ms ON ms.id = mc.meet_status_id 
 WHERE mc.start_date BETWEEN '{data_inicial}' AND '{data_final}'
 GROUP BY mc.meet_status_id
+"""
+
+
+def validate_user_session(session):
+    return f"""
+SELECT sug.login as session, su.login, sug.group_id 
+FROM procon_main.sec_users su
+LEFT JOIN procon_main.sec_users_groups sug
+ON su.login = sug.login
+WHERE sug.login = {session}
+AND sug.group_id = 1 IN (1, 37, 42);
 """
