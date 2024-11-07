@@ -52,7 +52,7 @@ conn2 = st.connection("mysql_2", type="sql")
 left_co, cent_co, last_coco = st.columns([1, 1, 1])
 caminho_imagens_uberlandia = "imagens/Logos PROCON-02 4.svg"
 with cent_co:
-    st.image(caminho_imagens_uberlandia, use_column_width=True)
+    st.image(caminho_imagens_uberlandia, use_container_width=True)
 
 
 df_data = conn.query(query_datas(), ttl=600)
