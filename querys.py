@@ -1000,5 +1000,5 @@ FROM procon_main.sec_users su
 LEFT JOIN procon_main.sec_users_groups sug
 ON su.login = sug.login
 WHERE sug.login = {session}
-AND sug.group_id = 1 IN (1, 37, 42);
+AND sug.group_id IN (1, 37, 42);
 """
