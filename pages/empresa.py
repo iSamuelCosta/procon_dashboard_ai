@@ -167,7 +167,7 @@ else:
     fig_interacoes = criar_grafico_horizontal_segmento(interacao_status, 'Total', 'Status', 'Status das interações', 'Tipo', "Tipos de seguimento",180)
     st.altair_chart(fig_interacoes, use_container_width=True)
 
-    tipo_escolhido = st.selectbox("Selecione o tipo de processo que quer analizar", nome_tipo_process['name'])
+    tipo_escolhido = st.selectbox("Selecione o tipo de processo que quer analisar", nome_tipo_process['name'])
     id_correspondente = nome_tipo_process.loc[nome_tipo_process['name'] == tipo_escolhido, 'id'].iloc[0]
     
     ids_envolvidos = conn.query(query_pega_ids_processos(cnpj_escolhido, id_correspondente), ttl=600)
