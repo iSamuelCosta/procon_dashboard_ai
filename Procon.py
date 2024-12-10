@@ -52,7 +52,7 @@ conn2 = st.connection("mysql_2", type="sql")
 left_co, cent_co, last_coco = st.columns([1, 1, 1])
 caminho_imagens_uberlandia = "imagens/Logos PROCON-02 4.svg"
 with cent_co:
-    st.image(caminho_imagens_uberlandia, use_container_width=True)
+    st.image(caminho_imagens_uberlandia)
 
 
 df_data = conn.query(query_datas(), ttl=600)
@@ -86,7 +86,9 @@ try:
     session = jwt.decode(
         session, "38c0d94037434816b99f51ea5051ffea", algorithms="HS256"
     )
+    print(session)
     user_authenticated = conn.query(validate_user_session(session["session"]))
+    print(user_authenticated)
 except:
     auth_dialog()
 
