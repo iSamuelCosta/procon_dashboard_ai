@@ -105,20 +105,36 @@ else:
 
     st.markdown("#")
     ############################################################################################################################################
+    st.header("Processos Atuais")
     n_reclamacao_individual = conn.query(
-        query_conta_processo_especifico(2, data_filtro[0], data_filtro[1]), ttl=600
+        query_conta_processo_especifico(
+            2, data_filtro[0], data_filtro[1], "process_individual"
+        ),
+        ttl=600,
     )
     n_processos_administrativo = conn.query(
-        query_conta_processo_especifico(1, data_filtro[0], data_filtro[1]), ttl=600
+        query_conta_processo_especifico(
+            1, data_filtro[0], data_filtro[1], "process_administrative"
+        ),
+        ttl=600,
     )
     n_simpels_consulta = conn.query(
-        query_conta_processo_especifico(3, data_filtro[0], data_filtro[1]), ttl=600
+        query_conta_processo_especifico(
+            3, data_filtro[0], data_filtro[1], "process_simple_query"
+        ),
+        ttl=600,
     )
     n_reclamacao_denuncia = conn.query(
-        query_conta_processo_especifico(6, data_filtro[0], data_filtro[1]), ttl=600
+        query_conta_processo_especifico(
+            6, data_filtro[0], data_filtro[1], "process_report"
+        ),
+        ttl=600,
     )
     n_begociacao = conn.query(
-        query_conta_processo_especifico(4, data_filtro[0], data_filtro[1]), ttl=600
+        query_conta_processo_especifico(
+            4, data_filtro[0], data_filtro[1], "process_debt_negotiation"
+        ),
+        ttl=600,
     )
 
     tipo_processo = pd.concat(
@@ -161,6 +177,82 @@ else:
         display_metric("Nº de Denúncias", n_reclamacao_denuncia["Numero de Processos"])
     with col15:
         display_metric("Nº de Negociações", n_begociacao["Numero de Processos"])
+
+    ###################################################################################################
+    st.header("Processos Abertos")
+    n_reclamacao_individual_aberta = conn.query(
+        query_conta_processo_aberto(
+            '(20)', data_filtro[0], data_filtro[1], "process_individual"
+        ),
+        ttl=600,
+    )
+    n_processos_administrativo_aberta = conn.query(
+        query_conta_processo_aberto(
+            '(2, 263, 268)', data_filtro[0], data_filtro[1], "process_administrative"
+        ),
+        ttl=600,
+    )
+    n_simpels_consulta_aberta = conn.query(
+        query_conta_processo_aberto(
+            '(150)', data_filtro[0], data_filtro[1], "process_simple_query"
+        ),
+        ttl=600,
+    )
+    n_reclamacao_denuncia_aberta = conn.query(
+        query_conta_processo_aberto(
+            '(6)', data_filtro[0], data_filtro[1], "process_report"
+        ),
+        ttl=600,
+    )
+    n_begociacao_aberta = conn.query(
+        query_conta_processo_aberto(
+            '(151)', data_filtro[0], data_filtro[1], "process_debt_negotiation"
+        ),
+        ttl=600,
+    )
+
+    tipo_processo_aberta = pd.concat(
+        [
+            n_reclamacao_individual_aberta,
+            n_simpels_consulta_aberta,
+            n_reclamacao_denuncia_aberta,
+            n_begociacao_aberta,
+        ]
+    )
+
+    col11, col12, col13, col14, col15 = st.columns(
+        5, vertical_alignment="bottom", gap="large"
+    )
+
+    def display_metric(metric_name, data_series):
+        if not data_series.empty and all(
+            isinstance(val, (int, float, str, type(None))) for val in data_series
+        ):
+            st.metric(metric_name, data_series)
+        else:
+            # Se o DataFrame ou Series estiver vazio, exibe a métrica com valor 0
+            st.metric(metric_name, 0)
+
+    with col11:
+        display_metric(
+            "Nº de Reclamações Individuais",
+            n_reclamacao_individual_aberta["Numero de Processos"],
+        )
+    with col12:
+        display_metric(
+            "Nº de Processos Administrativos",
+            n_processos_administrativo_aberta["Numero de Processos"],
+        )
+    with col13:
+        display_metric(
+            "Nº de Simples Consultas", n_simpels_consulta_aberta["Numero de Processos"]
+        )
+    with col14:
+        display_metric(
+            "Nº de Denúncias", n_reclamacao_denuncia_aberta["Numero de Processos"]
+        )
+    with col15:
+        display_metric("Nº de Negociações", n_begociacao_aberta["Numero de Processos"])
 
     ###################################################################################################
     origem_processo = conn.query(
