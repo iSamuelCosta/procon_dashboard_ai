@@ -24,11 +24,35 @@ FROM
 """
 
 
-def query_conta_processo_especifico(id, data_inicial, data_final):
+def query_conta_processo_aberto(id, data_inicial, data_final, tabela):
+    return f"""
+    select
+	count(*) as "Numero de Processos"
+from
+	(
+	select
+		i.process_id
+	from
+		procon_uberlandia.interaction i
+    inner join {tabela} x
+    on i.process_id = x.process_id
+	where
+		i.type_interaction_id in {id}
+		and 
+		i.createdAt BETWEEN '{data_inicial} 00:00:00' and '{data_final} 23:59:59'
+	group by
+		i.process_id
+) as x; 
+"""
+
+
+def query_conta_processo_especifico(id, data_inicial, data_final, tabela):
     return f"""
     select tp.name AS "Tipo de Processo", COUNT(p.id) AS "Numero de Processos" from process p 
 inner join type_process tp 
 on p.type_process_id = tp.id
+inner join {tabela} x
+on p.id = x.process_id
 where p.createdAt BETWEEN '{data_inicial} 00:00:00' and '{data_final} 23:59:59' 
 and p.type_process_id = {id}
 group by tp.id; 
