@@ -73,7 +73,6 @@ Left JOIN procon_main.company c
 ON c.cnpj = pi.involved
 where p.type_process_id in (1, 2, 3, 4, 5, 6) 
 and pi.type_user_id = 1
-and p.active = 1
 and p.createdAt BETWEEN '{data_inicial} 00:00:00' and '{data_final} 23:59:59'
 group by pi.involved, tp.id 
 order by Processos DESC;
