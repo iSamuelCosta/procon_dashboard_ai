@@ -455,17 +455,35 @@ FROM
     type_process
 INNER JOIN process ON
     type_process.id = process.type_process_id
-    
-INNER JOIN process_involved pin ON pin.process_id = process.id
+INNER JOIN process_involved pin 
+ON pin.process_id = process.id
+inner join {table} x
+on process.id = x.process_id
 WHERE
     process.type_process_id = {id}
     AND process.createdAt BETWEEN '{data_inicial} 00:00:00' AND '{data_final} 23:59:59'
     AND pin.involved = {cnpj}
-
 GROUP BY
     type_process.name;
-
 """
+
+
+def query_active_process_company(cnpj, data_inicial, data_final):
+    return f"""
+select 
+CASE
+	when p.active = 1 then 'Ativo'
+	when p.active = 0 then 'Arquivado'
+END as Status,
+count(p.id) as "Numero de Processos"
+from procon_uberlandia.process p 
+inner join procon_uberlandia.process_involved pi
+on p.id = pi.process_id 
+where pi.involved = '{cnpj}'
+and pi.type_user_id in (1, 2)
+AND p.createdAt BETWEEN '{data_inicial} 00:00:00' AND '{data_final} 23:59:59'
+group by p.active;
+ """
 
 
 def query_interacoes_empresa(data_inicial, data_final, cnpj):
@@ -529,14 +547,14 @@ limit 30
 """
 
 
-def query_empresa_status_interacao(data_inicial, data_final, cnpj):
+def query_empresa_status_interacao(cnpj):
     return f"""
 SELECT tpe.name as Status, ti.name as Tipo, COUNT(p.id) as Total FROM process p 
 INNER JOIN interaction i ON i.process_id = p.id
 INNER JOIN type_interaction ti ON ti.id = i.type_interaction_id
 INNER JOIN interaction_expiration ie ON ie.interaction_id = i.id
 INNER JOIN interaction_expiration_status tpe ON tpe.id = ie.interaction_expiration_status_id
-WHERE i.`to`={cnpj} AND tpe.id IN (1,3,4) AND p.createdAt BETWEEN '{data_inicial} 00:00:00' AND '{data_final} 23:59:59'
+WHERE i.`to`={cnpj} AND tpe.id IN (1,3,4)
 GROUP BY tpe.name, ti.name
 ORDER BY COUNT(p.id) DESC
 
@@ -554,6 +572,116 @@ def query_processos_mes_empresa(cnpj):
     GROUP BY mes_ano;
     
     """
+
+
+def query_conta_processo_aberto_empresa(id, tabela, cnpj):
+    return f"""
+    select
+	count(*) as "Número de Interações",
+	createdAt as "Data",
+    name as "Interação"
+from
+	(
+	select
+		i.process_id,
+		DATE_FORMAT(i.createdAt, '%m/%Y') as createdAt,
+		ti.name
+	from
+		procon_uberlandia.interaction i
+    inner join {tabela} x
+    on i.process_id = x.process_id
+    inner join procon_uberlandia.process_involved pi
+    on i.process_id = pi.process_id
+    inner join procon_uberlandia.type_interaction ti 
+    on i.type_interaction_id = ti.id
+	where
+		i.type_interaction_id in {id}
+        and
+        pi.involved = '{cnpj}'
+        and 
+        pi.type_user_id in (1, 2)
+	group by
+		i.process_id
+) as x
+GROUP by createdAt; 
+"""
+
+
+def query_interaction_response(cnpj):
+    return f"""
+    select 
+    ies.name as "Status", 
+    count(i.id) as "Número de Interações" 
+    from procon_uberlandia.interaction i 
+inner join procon_uberlandia.interaction_expiration ie 
+on i.id = ie.interaction_id 
+inner join procon_uberlandia.interaction_expiration_status ies 
+on ie.interaction_expiration_status_id = ies.id 
+where i.`to` = '{cnpj}'
+and i.type_user_id_to in (1, 2)
+group by ies.name;
+"""
+
+
+def query_resolution_company(
+    cnpj,
+):
+    return f"""
+    select count(i.id) as "Número de Interações",
+ti.name as "Interação"
+from procon_uberlandia.interaction i 
+inner join procon_uberlandia.type_interaction ti 
+on i.type_interaction_id = ti.id
+where i.type_interaction_id in (249, 295, 201, 251, 32)
+and i.`to` = '{cnpj}'
+group by ti.id;
+"""
+
+
+def query_process_resolution_company(cnpj):
+    return f"""
+select
+	count(p.id) as "Número de Processos",
+	concat('Sem resolução') as "Status"
+from
+	procon_uberlandia.process p
+inner join procon_uberlandia.process_involved pi
+on
+	p.id = pi.process_id
+where
+	pi.involved = '{cnpj}'
+	and pi.type_user_id in (1, 2)
+	and p.id not in (
+	select
+		i.process_id
+	from
+		procon_uberlandia.interaction i
+	where
+		i.type_interaction_id in (249, 295, 201, 251, 32)
+			and i.`to` = '{cnpj}'
+)
+union
+select
+	count(p.id) as "Número de Processos",
+	concat('Com resolução') as "Status"
+from
+	procon_uberlandia.process p
+inner join procon_uberlandia.process_involved pi
+on
+	p.id = pi.process_id
+where
+	pi.involved = '{cnpj}'
+	and pi.type_user_id in (1, 2)
+	and p.id in (
+	select
+		i.process_id
+	from
+		procon_uberlandia.interaction i
+	where
+		i.type_interaction_id in (249, 295, 201, 251, 32)
+			and i.`to` = '{cnpj}'
+);
+"""
 
 
 def query_nome_tipo_processo():
