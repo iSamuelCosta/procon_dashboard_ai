@@ -1143,6 +1143,12 @@ WHERE mc.start_date BETWEEN '{data_inicial}' AND '{data_final}'
 GROUP BY mc.meet_status_id
 """
 
+def audiencias_por_ata(data_inicial, data_final):
+    return f"""
+SELECT COUNT(*) AS 'Número de Audiências', name AS 'Ata de Audiência'
+FROM meet_resolution WHERE start BETWEEN '{data_inicial}' AND '{data_final}'
+GROUP BY NAME
+"""
 
 def validate_user_session(session):
     return f"""
