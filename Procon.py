@@ -328,6 +328,23 @@ else:
 
     #############################################################################################################
 
+    audiencias_ata = conn.query(
+        audiencias_por_ata(data_filtro[0], data_filtro[1]), ttl=600
+    )
+    fig_audiencias = criar_grafico_horizontal(
+        audiencias_ata,
+        "Número de Audiências",
+        "Ata de Audiência",
+        "Audiências por Ata",
+        altura_personalizada=True,
+        altura=400,
+    )
+
+    with st.container(height=400, border=False):
+        st.altair_chart(fig_audiencias, use_container_width=True)
+
+    #############################################################################################################
+
     classifica = conn.query(querry_classifica(data_filtro[0], data_filtro[1]), ttl=600)
 
     classifica["all"] = "Classificações"
