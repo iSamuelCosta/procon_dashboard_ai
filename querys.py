@@ -1,3 +1,5 @@
+from datetime import datetime, timedelta
+
 ###############################################################################
 ##################Usando na dash procon########################################
 ###############################################################################
@@ -1105,14 +1107,39 @@ ORDER BY COUNT(ui.id) DESC;
 
 
 def pega_interacoes_mes_funcionario(data_inicial, data_final, cpf):
+    data_inicial = (datetime.now() - timedelta(days=90)).strftime('%Y-%m-%d')
+
     return f"""
 SELECT 
-	DATE_FORMAT(i.createdAt, '%Y/%m') AS mes_ano,
-	COUNT(*) AS "Numero de Interações"
+    DATE_FORMAT(i.createdAt, '%Y/%m') AS mes_ano,
+    COUNT(*) AS "Numero de Interações"
 FROM interaction i 
 WHERE i.`from`='{cpf}' and i.createdAt BETWEEN '{data_inicial}' AND '{data_final} 23:59:59'
 GROUP BY mes_ano;
 """
+
+def pega_interacoes_dia_funcionario(data_inicial, data_final, cpf):
+    return f"""
+SELECT 
+    DATE_FORMAT(i.createdAt, '%Y/%m/%d') AS dia,
+    COUNT(*) AS "Numero de Interações"
+FROM interaction i 
+WHERE i.`from`='{cpf}' and i.createdAt BETWEEN '{data_inicial}' AND '{data_final} 23:59:59'
+GROUP BY dia;
+"""
+def pega_interacoes_mes_funcionario_sem_filtro(cpf):
+    return f"""
+SELECT 
+    DATE_FORMAT(i.createdAt, '%Y/%m') AS mes_ano,
+    COUNT(*) AS "Numero de Interações"
+FROM interaction i 
+WHERE i.`from`='{cpf}' 
+GROUP BY DATE_FORMAT(i.createdAt, '%Y/%m')
+ORDER BY mes_ano;
+
+"""
+
+
 
 
 def acordos_celebrados_por_tipo_de_processo(data_inicial, data_final):

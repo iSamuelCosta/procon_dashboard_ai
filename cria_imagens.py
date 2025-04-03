@@ -156,6 +156,7 @@ def criar_grafico_horizontal_segmento(
     labellimit,
     altura_personalizada=False,
     altura=None,
+    width=None
 ):
     # Criar o gráfico
     base = (
@@ -192,6 +193,8 @@ def criar_grafico_horizontal_segmento(
     if altura_personalizada:
         # Atribuir a propriedade height diretamente ao objeto de gráfico
         fig = fig.properties(height=altura)
+        if width:
+            fig = fig.properties(width=width)
 
     return fig
 
@@ -253,14 +256,18 @@ def cria_tree_map(dados, paths, valor, altura):
 
     fig_2.update_layout(
         height=altura,
-        paper_bgcolor="rgba(0,0,0,0)",
+        paper_bgcolor="rgba(0,0,0,0)",  # Fundo transparente
+        plot_bgcolor="white",  # Fundo do gráfico transparente
         treemapcolorway=["#E0F7FA", "#80DEEA", "#26C6DA", "#00ACC1"],
+        margin=dict(t=0, l=10, r=10, b=10),
+        font=dict(size=25)
     )
-    fig_2.update_traces(marker=dict(cornerradius=5), hoverinfo="label+value+text")
-    fig_2.update_layout(margin=dict(t=0, l=10, r=10, b=10), font=dict(size=25))
 
-    # Atualização do texttemplate para fazer quebras de linha automáticas
-    fig_2.update_traces(texttemplate="%{label}<br>%{value}")
+    fig_2.update_traces(
+        marker=dict(cornerradius=5),
+        hoverinfo="label+value+text",
+        texttemplate="%{label}<br>%{value}"  # Quebra de linha automática
+    )
 
     return fig_2
 

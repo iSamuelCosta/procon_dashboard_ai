@@ -9,7 +9,7 @@ import plotly.graph_objects as go
 import secrets
 import altair as alt
 import time
-from querys import *
+
 from cria_imagens import *
 import streamlit as st
 from fpdf import FPDF
@@ -21,13 +21,18 @@ import plotly.express as px
 from greenlet import getcurrent
 import MySQLdb
 import jwt
+import kaleido
+from PIL import Image
 
+from gerar_relatorio_geral_imagens import *
+
+from novas_querys import *
 alt.renderers.set_embed_options(actions=False)
 # setando a configuração da pagina
 st.set_page_config(layout="wide", page_title="Procon Uberlandia")
 
 
-@st.cache_data
+#@st.cache_data
 def converte_csv(df):
     return df.to_csv(index=False).encode("utf-8")
 
@@ -79,7 +84,9 @@ def auth_dialog():
     st.button("Sair")
     st.stop()
 
-
+    # Atalho para comentar várias linhas no Visual Studio:
+    # Selecione as linhas que deseja comentar e pressione `Ctrl + K, Ctrl + C` para comentar.
+    # Para descomentar, pressione `Ctrl + K, Ctrl + U`.
 try:
     session = st.query_params["session"]
     # session = jwt.encode({"session": session}, "38c0d94037434816b99f51ea5051ffea", algorithm="HS256")
@@ -102,10 +109,9 @@ if len(data_filtro) < 2:
         time.sleep(5)
 
 else:
-
     st.markdown("#")
     ############################################################################################################################################
-    st.header("Processos Abertos")
+    st.header("Processos Registrados")
     n_reclamacao_individual_aberta = conn.query(
         query_conta_processo_aberto(
             "(20)", data_filtro[0], data_filtro[1], "process_individual"
@@ -126,7 +132,7 @@ else:
     )
     n_reclamacao_denuncia_aberta = conn.query(
         query_conta_processo_aberto(
-            "(6)", data_filtro[0], data_filtro[1], "process_report"
+            "(3)", data_filtro[0], data_filtro[1], "process_report"
         ),
         ttl=600,
     )
@@ -180,36 +186,34 @@ else:
     with col15:
         display_metric("Nº de Negociações", n_begociacao_aberta["Numero de Processos"])
 
-    ###################################################################################################
-
     st.header("Processos Atuais")
     n_reclamacao_individual = conn.query(
         query_conta_processo_especifico(
-            2, data_filtro[0], data_filtro[1], "process_individual"
+            2, "process_individual"
         ),
         ttl=600,
     )
     n_processos_administrativo = conn.query(
         query_conta_processo_especifico(
-            1, data_filtro[0], data_filtro[1], "process_administrative"
+            1, "process_administrative"
         ),
         ttl=600,
     )
     n_simpels_consulta = conn.query(
         query_conta_processo_especifico(
-            3, data_filtro[0], data_filtro[1], "process_simple_query"
+            3, "process_simple_query"
         ),
         ttl=600,
     )
     n_reclamacao_denuncia = conn.query(
         query_conta_processo_especifico(
-            6, data_filtro[0], data_filtro[1], "process_report"
+            6, "process_report"
         ),
         ttl=600,
     )
     n_begociacao = conn.query(
         query_conta_processo_especifico(
-            4, data_filtro[0], data_filtro[1], "process_debt_negotiation"
+            4, "process_debt_negotiation"
         ),
         ttl=600,
     )
@@ -226,15 +230,6 @@ else:
     col11, col12, col13, col14, col15 = st.columns(
         5, vertical_alignment="bottom", gap="large"
     )
-
-    def display_metric(metric_name, data_series):
-        if not data_series.empty and all(
-            isinstance(val, (int, float, str, type(None))) for val in data_series
-        ):
-            st.metric(metric_name, data_series)
-        else:
-            # Se o DataFrame ou Series estiver vazio, exibe a métrica com valor 0
-            st.metric(metric_name, 0)
 
     with col11:
         display_metric(
@@ -255,8 +250,6 @@ else:
     with col15:
         display_metric("Nº de Negociações", n_begociacao["Numero de Processos"])
 
-    ###################################################################################################
-
     origem_processo = conn.query(
         querry_origem_processo(data_filtro[0], data_filtro[1]), ttl=600
     )
@@ -267,6 +260,7 @@ else:
         "Processos por origem",
         altura=410,
     )
+    
     fig_origem = cria_grafico_pizza(
         origem_processo,
         "Numero de Processos",
@@ -275,6 +269,8 @@ else:
         80,
         "middle",
     )
+
+
     fig_tipo_processo = criar_grafico_horizontal(
         tipo_processo,
         "Numero de Processos",
@@ -290,12 +286,61 @@ else:
     with col21:
         st.altair_chart(fig_tipo_processo, use_container_width=True)
 
-    ##############################################################################################################
-
     acordos_celebrados = conn.query(
         acordos_celebrados_por_tipo_de_processo(data_filtro[0], data_filtro[1]), ttl=600
     )
-    print(acordos_celebrados_por_tipo_de_processo(data_filtro[0], data_filtro[1]))
+    
+
+    st.header("Acordos Celebrados")
+    col1, col2, col3, col4, col5 = st.columns(
+        5, vertical_alignment="bottom", gap="large")
+    
+    with col1:
+        total_reclamacoes_individuais = acordos_celebrados[acordos_celebrados["Tipo de Processo"] == "Reclamação Individual"]["Processos"].sum()
+        total_reclamacoes_individuais_series = pd.Series([total_reclamacoes_individuais])
+
+        display_metric(
+            "Reclamações Individuais",
+            total_reclamacoes_individuais_series,
+        )
+
+    with col2:
+        total_processos_administrativos = acordos_celebrados[acordos_celebrados["Tipo de Processo"] == "Processo Administrativo"]["Processos"].sum()
+        total_processos_administrativos_series = pd.Series([total_processos_administrativos])
+
+        display_metric(
+            "Processos Administrativos",
+            total_processos_administrativos_series,
+        )
+    
+    with col3:
+        total_simples_consultas = acordos_celebrados[acordos_celebrados["Tipo de Processo"] == "Simples Consulta"]["Processos"].sum()
+        total_simples_consultas_series = pd.Series([total_simples_consultas])
+
+        display_metric(
+            "Simples Consultas",
+            total_simples_consultas_series,
+        )
+    
+    with col4:
+        total_denuncias = acordos_celebrados[acordos_celebrados["Tipo de Processo"] == "Demanda"]["Processos"].sum()
+        total_denuncias_series = pd.Series([total_denuncias])
+
+        display_metric(
+            "Demanda",
+            total_denuncias_series,
+        )
+    
+    with col5:
+        total_negociacoes = acordos_celebrados[acordos_celebrados["Tipo de Processo"] == "Negociação de Dívida"]["Processos"].sum()
+        total_negociacoes_series = pd.Series([total_negociacoes])
+
+        display_metric(
+            "Negociação de Dívida",
+            total_negociacoes_series,
+        )
+
+    
     fig_acordos_celebrados = criar_grafico_horizontal_segmento(
         acordos_celebrados,
         "Processos",
@@ -305,15 +350,18 @@ else:
         "Origem",
         220,
         True,
-        400,
+        300,
+        700
     )
 
-    with st.container(height=400, border=False):
+    with st.container(height=320, border=False):
         st.altair_chart(fig_acordos_celebrados, use_container_width=True)
 
     audiencias = conn.query(
         audiencias_por_status(data_filtro[0], data_filtro[1]), ttl=600
     )
+    audiencias = audiencias[audiencias["Status"] != "Feriado"]
+
     fig_audiencias = criar_grafico_horizontal(
         audiencias,
         "Audiências",
@@ -325,13 +373,17 @@ else:
 
     with st.container(height=400, border=False):
         st.altair_chart(fig_audiencias, use_container_width=True)
-
-    #############################################################################################################
+    
 
     audiencias_ata = conn.query(
         audiencias_por_ata(data_filtro[0], data_filtro[1]), ttl=600
     )
-    fig_audiencias = criar_grafico_horizontal(
+    audiencias_ata["Ata de Audiência"] = audiencias_ata["Ata de Audiência"].str.replace(
+        "Ata - ", "", regex=False
+    )
+
+    
+    fig_audiencias_ata = criar_grafico_horizontal(
         audiencias_ata,
         "Número de Audiências",
         "Ata de Audiência",
@@ -341,9 +393,7 @@ else:
     )
 
     with st.container(height=400, border=False):
-        st.altair_chart(fig_audiencias, use_container_width=True)
-
-    #############################################################################################################
+        st.altair_chart(fig_audiencias_ata, use_container_width=True)
 
     classifica = conn.query(querry_classifica(data_filtro[0], data_filtro[1]), ttl=600)
 
@@ -368,17 +418,43 @@ else:
         query_classificacao_empresa(data_filtro[0], data_filtro[1]),
     )
 
-    classifica2.index += 1
+    
+    col1, col2, col3, col4 = st.columns(4)
+    with col1:
+        selecao1 = st.selectbox("Selecione a classificação 1", ["Todos"] + list(classifica2["Classificação 1"].unique()))
+        if selecao1 != "Todos":
+            classifica2 = classifica2[classifica2["Classificação 1"] == selecao1]
+            classifica2 = classifica2.drop(columns=["Classificação 1"])
+    
+    with col2:
+        selecao2 = st.selectbox("Selecione a classificação 2", ["Todos"] + list(classifica2["Classificação 2"].unique()))
+        if selecao2 != "Todos":
+            classifica2 = classifica2[classifica2["Classificação 2"] == selecao2]
+            classifica2 = classifica2.drop(columns=["Classificação 2"])
+    
+    with col3:
+        selecao3 = st.selectbox("Selecione a classificação 3", ["Todos"] + list(classifica2["Classificação 3"].unique()))
+        if selecao3 != "Todos":
+            classifica2 = classifica2[classifica2["Classificação 3"] == selecao3]
+            classifica2 = classifica2.drop(columns=["Classificação 3"])
+    
+    with col4:
+        selecao4 = st.selectbox("Selecione o tipo de processo", ["Todos"] + list(classifica2["Tipo de Processo"].unique()))
+        if selecao4 != "Todos":
+            classifica2 = classifica2[classifica2["Tipo de Processo"] == selecao4]
+            
 
-    st.dataframe(
-        classifica2,
-        height=600,
-        use_container_width=True,
-    )
+    with st.container(height=600, border=False):
+        classifica2.index += 1
 
-    classificacao_unicos = classifica["Classificação 1"].unique()
+        st.dataframe(
+            classifica2,
+            height=600,
+            use_container_width=True,
+        )
 
-    ##########################################################################################################
+        classificacao_unicos = classifica["Classificação 1"].unique()
+
     st.header("Processos por Mês/Dia/Hora")
 
     def juntar_colunas(row):
@@ -391,8 +467,8 @@ else:
     reclamacoes_mes = conn.query(querry_reclamacoes_por_mes(), ttl=600)
     reclamacao_mes_origem = conn.query(querry_reclamacoes_por_mes_origem(), ttl=600)
     fig_reclamacoes_mes = criar_grafico_linhas(
-        reclamacoes_mes, "Mês/Ano", "Número de Processos", "Processos por mês", 350
-    )
+        reclamacoes_mes, "Mês/Ano", "Número de Processos", "Processos por mês", 350)
+    
 
     if selecao_1_temp == "Todas as origens":
         with st.container(height=400, border=False):
@@ -400,9 +476,9 @@ else:
 
     if selecao_1_temp == "Por origem":
         options_1 = st.multiselect(
-            "Escolha de qual origem analizar por mês",
+            "Escolha a origem para análise mensal",
             reclamacao_mes_origem["Origem"].unique(),
-            reclamacao_mes_origem["Origem"].unique(),
+            default=reclamacao_mes_origem["Origem"].unique(),
         )
 
         if options_1:
@@ -420,23 +496,14 @@ else:
 
         with st.container(height=400, border=False):
             st.altair_chart(fig_reclamacoes_mes_origem, use_container_width=True)
-
-    ###########################################################################################
-
+          
     selecao_2_temp = st.selectbox(
         "Selecione a origem dos processos por hora", ("Por origem", "Todas as origens")
     )
 
-    reclamacoes_hora = conn.query(
-        querry_reclamacoes_por_hora(data_filtro[0], data_filtro[1]), ttl=600
-    )
-    reclamacao_hora_origem = conn.query(
-        querry_reclamacoes_por_hora_origem(data_filtro[0], data_filtro[1]), ttl=600
-    )
-    fig_reclamacoes_hora = criar_grafico_linhas(
-        reclamacoes_hora, "Hora", "Número de Processos", "Processos por hora", 350
-    )
+      
 
+    
     reclamacoes_hora = conn.query(
         querry_reclamacoes_por_hora(data_filtro[0], data_filtro[1]), ttl=600
     )
@@ -453,9 +520,9 @@ else:
 
     if selecao_2_temp == "Por origem":
         options_2 = st.multiselect(
-            "Escolha de qual origem analizar por hora",
+            "Escolha a origem para análise por hora",
             reclamacao_hora_origem["Origem"].unique(),
-            reclamacao_hora_origem["Origem"].unique(),
+            default=reclamacao_hora_origem["Origem"].unique(),
         )
 
         if options_2:
@@ -474,7 +541,6 @@ else:
         with st.container(height=400, border=False):
             st.altair_chart(fig_reclamacoes_hora_origem, use_container_width=True)
 
-    ##########################################################################################
     selecao_3_temp = st.selectbox(
         "Selecione a origem dos processos por dia", ("Por origem", "Todas as origens")
     )
@@ -503,9 +569,9 @@ else:
 
     if selecao_3_temp == "Por origem":
         options_3 = st.multiselect(
-            "Escolha de qual origem analizar por dia",
+            "Escolha a origem para análise por dia",
             reclamacao_dia_origem["Origem"].unique(),
-            reclamacao_dia_origem["Origem"].unique(),
+            default=reclamacao_dia_origem["Origem"].unique(),
         )
 
         if options_3:
@@ -523,8 +589,7 @@ else:
 
         with st.container(height=400, border=False):
             st.altair_chart(fig_reclamacoes_dia_origem, use_container_width=True)
-
-    #####################################################################################################
+    
     st.header("Ranking de Empresas")
     cnpj_mais_reclamado_tipo = conn.query(
         query_processo_empresas_tipo(data_filtro[0], data_filtro[1]), ttl=600
@@ -552,38 +617,16 @@ else:
         True,
         (empresas_mais_reclamadas.shape[0]) * 22,
     )
-
+    
     with st.container(height=400, border=False):
         st.altair_chart(fig_empresas_reclamadas_tip, use_container_width=True)
+    
+    empresas_mais_reclamadas_certo = empresas_mais_reclamadas.drop(columns=["Tipo"])
+    empresas_agrupadas = empresas_mais_reclamadas.groupby("Nome", as_index=False)["Processos"].sum()
+    empresas_agrupadas = empresas_agrupadas.sort_values(by="Processos", ascending=False)
 
-    st.dataframe(empresas_mais_reclamadas, height=400, use_container_width=True)
+    st.dataframe(empresas_agrupadas.reset_index(drop=True), height=400, use_container_width=True, hide_index=True)
 
-    #######################################################################################################
-    # cnpj_empresa_interecao = conn.query(query_empres_processos_ultima_interacao(data_filtro[0],data_filtro[1]), ttl=600)
-    # empresa_reclamadas_interacao = pd.merge(cnpj_empresa_interecao, nomes_empresas, on='cnpj', how='inner')
-
-    # fig_empresas_reclamadas_inte = criar_grafico_horizontal_segmento(empresa_reclamadas_interacao, 'Processos', 'Nome', "Processos por interação", 'tipo', "Ultima interação",180, True,  (empresa_reclamadas_interacao.shape[0])*22)
-    # with st.container(height=400, border=False):
-    #   st.altair_chart(fig_empresas_reclamadas_inte, use_container_width=True)
-
-    ###########################################################################################################
-
-    # mudaram_tipo_processo = conn.query(query_processos_mudaram_origem(), ttl=600)
-    # fig_mudaras_tipo = criar_grafico_horizontal_segmento(
-    #     mudaram_tipo_processo,
-    #     "Interações",
-    #     "Tipo",
-    #     "Mudança de Categoria",
-    #     "Origem",
-    #     "Origem",
-    #     220,
-    #     True,
-    #     250,
-    # )
-    # with st.container(height=300, border=False):
-    #     st.altair_chart(fig_mudaras_tipo, use_container_width=True)
-
-    #############################################################################################################
     st.header("Triagens")
     triagens = conn.query(query_triagens(data_filtro[0], data_filtro[1]), ttl=600)
     tempo_medio_triagem = conn.query(
@@ -599,12 +642,12 @@ else:
         "Status da Triagem",
         220,
         True,
-        200,
+        500
     )
 
     col61, col62 = st.columns([5, 1])
     with col61:
-        with st.container(height=250, border=False):
+        with st.container(height=550, border=False):
             st.altair_chart(fig_triagem, use_container_width=True)
     with col62:
         total_triagens = triagens["Triagens"].sum()
@@ -613,8 +656,7 @@ else:
             "Tempo médio da triagem ao atendimento",
             str(int(tempo_medio_triagem["Tempo"].iloc[0])) + " Minutos",
         )
-    ####################################################################################################################
-
+    
     triagens_mes = conn.query(querry_triagens_por_mes(), ttl=600)
     fig_triagens_mes = criar_grafico_linhas(
         triagens_mes, "Mês/Ano", "Número de Triagens", "Triagens por mês", 400
@@ -641,305 +683,7 @@ else:
     fig_triagens_dia = criar_grafico_linhas(
         triagens_dia, "Dia", "Número de Triagens", "Triagens por dia da semana", 400
     )
+
+    
     with st.container(height=400, border=False):
         st.altair_chart(fig_triagens_dia, use_container_width=True)
-
-    ###############################################################################################################
-    st.header("Relatórios")
-    with st.expander("Gerar relátorios"):
-        operadores = conn.query(
-            reclamacao_por_operador(data_filtro[0], data_filtro[1]), ttl=600
-        )
-        classificacao1 = conn.query(
-            querry_classificacao(1, data_filtro[0], data_filtro[1]), ttl=600
-        )
-        classificacao2 = conn.query(
-            querry_classificacao(2, data_filtro[0], data_filtro[1]), ttl=600
-        )
-        classificacao3 = conn.query(
-            querry_classificacao(3, data_filtro[0], data_filtro[1]), ttl=600
-        )
-        st.text(
-            "Nesse ponto você pode gerar o relátorio com as informações obtidas e ainda selecionar alguns filtros"
-        )
-        col51, col52 = st.columns([6, 4])
-        with col51:
-
-            with st.container(height=520, border=True):
-                col551, col552 = st.columns(2)
-                with col551:
-                    escolhas = st.multiselect(
-                        "Selecione caso queira um tipo de processo especifico",
-                        empresas_mais_reclamadas["Tipo"].unique(),
-                        placeholder="Todos os tipo de processos",
-                    )
-
-                with col552:
-                    n_empresas = st.number_input(
-                        "Quantas empresas no relatorio", value=10
-                    )
-                if escolhas:
-                    empresas_com_mais_processos = empresas_mais_reclamadas[
-                        empresas_mais_reclamadas["Tipo"].isin(escolhas)
-                    ]
-
-                with st.container(height=400, border=True):
-                    st.write("  ")
-
-                    if not escolhas:
-                        empresas_com_mais_processos = (
-                            empresas_mais_reclamadas.groupby("Nome")["Processos"]
-                            .sum()
-                            .reset_index()
-                        )
-                        st.dataframe(
-                            empresas_com_mais_processos.sort_values(
-                                by="Processos", ascending=False
-                            ),
-                            use_container_width=True,
-                            height=350,
-                        )
-                    else:
-                        # Exibir o DataFrame dentro de um contêiner com altura fixa
-                        st.dataframe(
-                            empresas_com_mais_processos[
-                                ["Nome", "Tipo", "Processos"]
-                            ].sort_values(by="Processos", ascending=False),
-                            use_container_width=True,
-                            height=350,
-                        )
-        with col52:
-            with st.container(height=520, border=True):
-                tem_classifica = st.toggle(
-                    "Relátorio com as tabelas de classificação", value=True
-                )
-
-        def adiciona_tabela(titulo, data):
-
-            pdf.set_font("Times", "B", 12)
-            pdf.alias_nb_pages()
-            pdf.cell(0, 10, f"{titulo}", 0, 0, "C")
-            pdf.ln(10)
-            pdf.create_table(data)
-
-        dt_in = pd.to_datetime(data_filtro[0], format="%d/%m/%Y")
-        dt_in = dt_in.strftime("%d/%m/%Y")
-        dt_fin = pd.to_datetime(data_filtro[1], format="%d/%m/%Y")
-        dt_fin = dt_fin.strftime("%d/%m/%Y")
-        pdf = PDF(
-            dt_in, dt_fin
-        )  # Passando dt_in e dt_fin ao criar uma instância da classe PDF
-        pdf.add_page()
-        pdf.set_font("Times", "", 12)
-        pdf.alias_nb_pages()
-
-        # Chamar o método header sem passar dt_in e dt_fin
-        pdf.create_table(tipo_processo)
-        pdf.cell(0, 10, "Processos por tipo", 0, 0, "C")
-        pdf.ln(10)
-        pdf.create_table(origem_processo)
-        pdf.cell(0, 10, "Processos por origem", 0, 0, "C")
-        pdf.ln(10)
-        if tem_classifica:
-            for clas in classificacao_unicos:
-                # Filter the DataFrame for the current unique value
-                classifica_teste = classifica.loc[classifica["Classificação 1"] == clas]
-
-                # Drop the specified columns if they exist in the DataFrame
-                columns_to_drop = ["Classificação 1", "all"]
-                existing_columns_to_drop = [
-                    col for col in columns_to_drop if col in classifica_teste.columns
-                ]
-                classifica_teste = classifica_teste.drop(
-                    columns=existing_columns_to_drop
-                )
-                pdf.add_page()
-                adiciona_tabela(f"Processos por {clas}", classifica_teste)
-        pdf.add_page()
-        pdf.ln(10)
-        pdf.create_table(reclamacoes_mes)
-        pdf.cell(0, 10, "Processos por mês", 0, 0, "C")
-        pdf.ln(10)
-        pdf.create_table(reclamacao_dia[["nome_dia", "Número de Processos"]])
-        pdf.cell(0, 10, "Processos por dia", 0, 0, "C")
-        pdf.ln(10)
-        pdf.add_page()
-        if not escolhas:
-            pdf.create_table(
-                empresas_com_mais_processos.sort_values(
-                    by="Processos", ascending=False
-                ).head(n_empresas)
-            )
-        else:
-            pdf.create_table(
-                empresas_com_mais_processos[["Nome", "Tipo", "Processos"]]
-                .sort_values(by="Processos", ascending=False)
-                .head(n_empresas)
-            )
-        pdf.cell(0, 10, "Processos pro empresa", 0, 0, "C")
-        pdf.add_page()
-        # pdf.create_table(empresa_reclamadas_interacao[['Processos', 'Nome', 'tipo']].sort_values(by='Processos', ascending=False).head(n_empresas_interacao))
-        # pdf.cell(0,10,'Processos pro empresa e ultima interação',0, 0, 'C')
-        # plt.plot(reclamacoes_hora['hora'], reclamacoes_hora['Numero de Processos'])
-        # Adicionar título e rótulos aos eixos
-        # plt.title('Número de Processos por Hora')
-        # plt.xlabel('Hora do Dia')
-        # plt.ylabel('Número de Processos')
-
-        # Melhorar a qualidade do gráfico
-        # plt.grid(True)
-        # plt.tight_layout()
-
-        # plt.savefig('grafico_vendas.jpg', format='jpg', dpi=300)
-        # pdf.add_page()
-        # pdf.image('grafico_vendas.jpg', 10, 25, 180, 90)
-
-        # Criando o pdf visual
-        pdf2 = PDF(dt_in, data_filtro[1])
-
-        def criar_pag(pdf2):
-            pdf2.add_page()
-            pdf2.set_draw_color(200)
-            pdf2.set_fill_color(207, 241, 255)
-            pdf2.rect(3, 3, 204, 291, style="D", round_corners=False)
-
-        def cria_imagem_grafico_1(fig, self, nome, x, y, w, h):
-            fig.write_image(f"imagens/imagens_geral/{nome}.png", scale=4)
-            self.image(f"imagens/imagens_geral/{nome}.png", x=x, y=y, w=w, h=h)
-
-        def cria_imagem_grafico(fig, self, nome, x, y, w, h):
-            fig.save(f"imagens/imagens_geral/{nome}.png", ppi=350)
-            self.image(f"imagens/imagens_geral/{nome}.png", x=x, y=y, w=w, h=h)
-
-        criar_pag(pdf2)
-        xa = 5
-        ya = 40
-        cria_imagem_grafico(
-            fig_tipo_processo, pdf2, "fig_tipo_processo", x=xa, y=ya, w=97.5, h=80
-        )
-        xa = xa + 95.5 + 5
-
-        cria_imagem_grafico(fig_origem, pdf2, "fig_origem_2", x=xa, y=ya, w=97.5, h=80)
-        xa = xa - 100.5
-        ya = ya + 85
-        cria_imagem_grafico_1(
-            fig_classifica, pdf2, "fig_classifica", x=xa, y=ya, w=200, h=150
-        )
-        criar_pag(pdf2)
-        xa = 5
-        ya = 40
-        cria_imagem_grafico(
-            fig_reclamacoes_mes, pdf2, "fig_reclamacoes_mes", x=xa, y=ya, w=200, h=75
-        )
-        ya = ya + 80
-        cria_imagem_grafico(
-            fig_reclamacoes_hora, pdf2, "fig_reclamacoes_hora", x=xa, y=ya, w=200, h=75
-        )
-        ya = ya + 80
-        cria_imagem_grafico(
-            fig_reclamacoes_dia, pdf2, "fig_reclamacoes_dia", x=xa, y=ya, w=200, h=75
-        )
-
-        criar_pag(pdf2)
-        xa = 5
-        ya = 40
-        cria_imagem_grafico(
-            fig_reclamacoes_mes_origem,
-            pdf2,
-            "fig_reclamacoes_mes",
-            x=xa,
-            y=ya,
-            w=200,
-            h=75,
-        )
-        ya = ya + 80
-        cria_imagem_grafico(
-            fig_reclamacoes_hora_origem,
-            pdf2,
-            "fig_reclamacoes_hora",
-            x=xa,
-            y=ya,
-            w=200,
-            h=75,
-        )
-        ya = ya + 80
-        cria_imagem_grafico(
-            fig_reclamacoes_dia_origem,
-            pdf2,
-            "fig_reclamacoes_dia",
-            x=xa,
-            y=ya,
-            w=200,
-            h=75,
-        )
-
-        criar_pag(pdf2)
-        xa = 5
-        ya = 40
-        resultado = (
-            empresas_mais_reclamadas.groupby("Nome")["Processos"].sum().reset_index()
-        )
-        resultado = resultado.sort_values(by="Processos", ascending=False)
-        fig_empresas_reclamadas_tip_2 = criar_grafico_horizontal(
-            empresas_mais_reclamadas.head(10),
-            "Processos",
-            "Nome",
-            "Empresas com mais processos",
-            True,
-            150,
-        )
-        cria_imagem_grafico(
-            fig_empresas_reclamadas_tip_2,
-            pdf2,
-            "fig_empresas_reclamadas_tip",
-            x=xa,
-            y=ya,
-            w=200,
-            h=75,
-        )
-
-        ya = ya + 80
-        cria_imagem_grafico(
-            fig_mudaras_tipo, pdf2, "fig_mudaras_tipo", x=xa, y=ya, w=200, h=75
-        )
-
-        ya = ya + 80
-        cria_imagem_grafico(fig_triagem, pdf2, "fig_triagem", x=xa, y=ya, w=200, h=75)
-
-        criar_pag(pdf2)
-        xa = 5
-        ya = 40
-        cria_imagem_grafico(
-            fig_triagens_mes, pdf2, "fig_triagens_mes", x=xa, y=ya, w=200, h=75
-        )
-        ya = ya + 80
-        cria_imagem_grafico(
-            fig_triagens_hora, pdf2, "fig_triagens_hora", x=xa, y=ya, w=200, h=75
-        )
-        ya = ya + 80
-        cria_imagem_grafico(
-            fig_triagens_dia, pdf2, "fig_triagens_dia", x=xa, y=ya, w=200, h=75
-        )
-
-        col101, col102 = st.columns(2)
-        with col101:
-            st.text("Relatório Estatístico")
-            pdf.output(f"relatorio_geral_{data_filtro[1]}.pdf", "F")
-            with open(f"relatorio_geral_{data_filtro[1]}.pdf", "rb") as file:
-                file_bytes = file.read()
-                btn = st.download_button(
-                    label="Baixar PDF",
-                    data=file_bytes,
-                    file_name=f"relatorio_geral_{data_filtro[1]}.pdf",
-                )
-
-        with col102:
-            st.text("Relatório Gráfico")
-            pdf2.output(f"relatorio_geral_grafico_{data_filtro[1]}.pdf", "F")
-            with open(f"relatorio_geral_grafico_{data_filtro[1]}.pdf", "rb") as file:
-                file_bytes = file.read()
-                btn = st.download_button(
-                    label="Baixar PDF",
-                    data=file_bytes,
-                    file_name=f"relatorio_geral_grafico_{data_filtro[1]}.pdf",
-                )

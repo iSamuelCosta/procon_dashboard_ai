@@ -1,0 +1,389 @@
+from datetime import datetime, timedelta
+
+###############################################################################
+##################Usando na dash procon########################################
+###############################################################################
+def query_datas():
+    return """
+SELECT 
+    MIN(createdAt) AS menor_data, 
+    MAX(createdAt) AS maior_data 
+FROM 
+    process
+WHERE 
+    DATE(createdAt) >= CURDATE() - INTERVAL 30 DAY; 
+"""
+
+
+def query_datas_2():
+    return """
+SELECT 
+    MIN(createdAt) AS menor_data, 
+    MAX(createdAt) AS maior_data 
+FROM 
+    process
+
+"""
+
+
+def query_conta_processo_aberto(id, data_inicial, data_final, tabela):
+    return f"""
+    select
+	count(*) as "Numero de Processos"
+from
+	(
+	select
+		i.process_id
+	from
+		procon_uberlandia.interaction i
+    inner join {tabela} x
+    on i.process_id = x.process_id
+	where
+		i.type_interaction_id in {id}
+		and 
+		i.createdAt BETWEEN '{data_inicial} 00:00:00' and '{data_final} 23:59:59'
+	group by
+		i.process_id
+) as x; 
+"""
+
+
+def query_conta_processo_especifico(id, tabela):
+    return f"""
+    select tp.name AS "Tipo de Processo", COUNT(p.id) AS "Numero de Processos" from process p 
+inner join type_process tp 
+on p.type_process_id = tp.id
+inner join {tabela} x
+on p.id = x.process_id
+
+where type_process_id = {id} and p.active = 1
+group by tp.id; 
+"""
+
+def querry_origem_processo(data_inicial, data_final):
+    return f"""
+SELECT origin.name AS Origem, COUNT(process.id) AS "Numero de Processos"
+FROM origin
+JOIN process ON origin.id = process.origin_id
+WHERE process.createdAt BETWEEN '{data_inicial} 00:00:00' AND '{data_final} 23:59:59'
+GROUP BY origin.name
+ORDER BY COUNT(process.id) DESC
+"""
+
+def acordos_celebrados_por_tipo_de_processo(data_inicial, data_final):
+    return f"""
+SELECT COUNT(*) AS "Processos", tp.name AS "Tipo de Processo", o.name AS "Origem"
+FROM (
+SELECT COUNT(i.process_id), p.type_process_id, p.origin_id
+FROM process p
+INNER JOIN interaction i ON i.process_id = p.id
+WHERE p.id IN (
+SELECT process_id
+FROM interaction
+WHERE type_interaction_id IN (249, 257, 251, 111, 252, 201, 202, 276, 343) AND i.createdAt BETWEEN '{data_inicial}' AND '{data_final} 23:59:59')
+GROUP BY i.process_id
+ORDER BY i.process_id
+) AS x
+INNER JOIN type_process tp ON tp.id = x.type_process_id 
+INNER JOIN origin o ON o.id = x.origin_id
+GROUP BY x.type_process_id, x.origin_id
+"""
+
+def audiencias_por_status(data_inicial, data_final):
+    return f"""
+SELECT count(mc.id) as "Audiências", ms.name as "Status" 
+FROM meet_calendar mc left join meet_status ms ON ms.id = mc.meet_status_id 
+WHERE mc.start_date BETWEEN '{data_inicial}' AND '{data_final}'
+GROUP BY mc.meet_status_id
+"""
+def audiencias_por_ata(data_inicial, data_final):
+    return f"""
+SELECT COUNT(*) AS 'Número de Audiências', name AS 'Ata de Audiência'
+FROM meet_resolution WHERE start BETWEEN '{data_inicial}' AND '{data_final}'
+GROUP BY NAME
+"""
+
+def validate_user_session(session):
+    return f"""
+SELECT sug.login as session, su.login, sug.group_id 
+FROM procon_main.sec_users su
+LEFT JOIN procon_main.sec_users_groups sug
+ON su.login = sug.login
+WHERE sug.login = {session}
+AND sug.group_id IN (1, 37, 42);
+"""
+
+def querry_classifica(data_inicial, data_final):
+    return f"""
+SELECT cl1.name as "Classificação 1", 
+cl2.name as "Classificação 2", 
+cl3.name as "Classificação 3", 
+cl4.name as "Classificação 4", 
+COUNT(p.id) as Total
+FROM process p
+INNER JOIN process_classification pc ON pc.process_id = p.id
+INNER JOIN classification cl1 ON cl1.id = pc.classification_id1
+INNER JOIN classification cl2 ON cl2.id = pc.classification_id2
+INNER JOIN classification cl3 ON cl3.id = pc.classification_id3
+INNER JOIN classification cl4 ON cl4.id = pc.classification_id4
+where p.createdAt BETWEEN '{data_inicial} 00:00:00' AND '{data_final} 23:59:59'
+GROUP BY cl1.name, cl2.name, cl3.name, cl4.name
+ORDER BY COUNT(p.id) DESC
+"""
+
+
+def query_classificacao_empresa(data_inicial, data_final):
+    return f"""
+select
+	c1.name as "Classificação 1",
+	c2.name as "Classificação 2",
+	c3.name as "Classificação 3",
+	c4.name as "Classificação 4",
+	p.process_number as "Número de Processo",
+	tp.name as "Tipo de Processo",
+	DATE_FORMAT(p.createdAt, "%d/%m/%Y %H:%i") as "Criado em",
+	DATE_FORMAT(p.createdAt, "%m/%Y") as "Mes de Criação",
+	c.cnpj as "CNPJ",
+	c.trade_name as "Nome Fantasia",
+	c.corporate_name as "Razão Social"
+from
+	procon_uberlandia.process p
+inner join procon_uberlandia.process_involved pi
+on
+	p.id = pi.process_id
+inner join procon_main.company c 
+on
+	pi.involved = c.cnpj
+inner join procon_uberlandia.process_classification pc 
+on
+	p.id = pc.process_id
+inner join procon_uberlandia.classification c1
+on
+	pc.classification_id1 = c1.id
+inner join procon_uberlandia.classification c2
+on
+	pc.classification_id2 = c2.id
+inner join procon_uberlandia.classification c3
+on
+	pc.classification_id3 = c3.id
+inner join procon_uberlandia.classification c4
+on
+	pc.classification_id4 = c4.id
+inner join procon_uberlandia.type_process tp 
+on p.type_process_id = tp.id 
+where
+	pi.type_user_id = 1
+	and c.corporate_name not like '%teste%'
+    and p.createdAt BETWEEN '{data_inicial} 00:00:00' AND '{data_final} 23:59:59'
+order by c1.name, c2.name, c3.name, c4.name ASC
+	"""
+
+def querry_reclamacoes_por_mes():
+    return """
+SELECT 
+    DATE_FORMAT(createdAt, '%Y/%m') AS "Mês/Ano",
+    COUNT(*) AS "Número de Processos"
+FROM process
+WHERE DAYOFWEEK(createdAt) 
+GROUP BY DATE_FORMAT(createdAt, '%Y/%m');
+
+SELECT 
+    DATE_FORMAT(p.createdAt, '%Y/%m') AS "Mês/Ano",
+    COUNT(p.id) AS "Número de Processos",
+    o.name AS Origem
+FROM process p
+INNER JOIN origin o ON o.id = p.origin_id
+WHERE DAYOFWEEK(p.createdAt) 
+GROUP BY DATE_FORMAT(p.createdAt, '%Y/%m'), Origem;
+"""
+
+
+def querry_reclamacoes_por_mes_origem():
+    return """
+SELECT 
+    DATE_FORMAT(p.createdAt, '%m/%Y') AS "Data",
+    COUNT(p.id) AS "Número de Processos",
+    o.name AS Origem
+FROM process p
+INNER JOIN origin o ON o.id = p.origin_id
+GROUP BY Data, Origem
+order by Data ASC;
+"""
+
+def querry_reclamacoes_por_hora(data_inicial, data_final):
+    return f"""
+ SELECT DATE_FORMAT(createdAt, '%H') AS Hora,
+    COUNT(*) AS "Número de Processos"
+    
+FROM process p
+WHERE p.createdAt BETWEEN '{data_inicial} 00:00:00' AND '{data_final} 23:59:00'
+GROUP BY DATE_FORMAT(createdAt, '%H');
+
+"""
+
+
+def querry_reclamacoes_por_hora_origem(data_inicial, data_final):
+    return f"""
+ SELECT DATE_FORMAT(p.createdAt, '%H') AS Hora,
+    COUNT(p.id) AS "Número de Processos",
+    o.name AS Origem
+FROM process p
+INNER JOIN origin o ON o.id = p.origin_id
+WHERE p.createdAt BETWEEN '{data_inicial} 00:00:00' AND '{data_final} 23:59:00'
+GROUP BY DATE_FORMAT(p.createdAt, '%H'), origem;
+"""
+def reclamacao_dia_semana(data_inicial, data_final):
+    return f"""
+SELECT DAYOFWEEK(createdAt) AS dia_da_semana,
+    CASE 
+        WHEN DAYOFWEEK(createdAt) = 1 THEN 'Domingo'
+        WHEN DAYOFWEEK(createdAt) = 2 THEN 'Segunda-feira'
+        WHEN DAYOFWEEK(createdAt) = 3 THEN 'Terça-feira'
+        WHEN DAYOFWEEK(createdAt) = 4 THEN 'Quarta-feira'
+        WHEN DAYOFWEEK(createdAt) = 5 THEN 'Quinta-feira'
+        WHEN DAYOFWEEK(createdAt) = 6 THEN 'Sexta-feira'
+        WHEN DAYOFWEEK(createdAt) = 7 THEN 'Sábado'
+    END AS nome_dia,
+    COUNT(*) AS "Número de Processos"
+FROM process
+WHERE  process.createdAt BETWEEN '{data_inicial} 00:00:00' AND '{data_final} 23:59:59'
+GROUP BY dia_da_semana
+ORDER BY DAYOFWEEK(createdAt)
+
+"""
+
+
+def reclamacao_dia_semana_origem(data_inicial, data_final):
+    return f"""
+SELECT DAYOFWEEK(p.createdAt) AS dia_da_semana,
+    CASE 
+        WHEN DAYOFWEEK(p.createdAt) = 1 THEN 'Domingo'
+        WHEN DAYOFWEEK(p.createdAt) = 2 THEN 'Segunda-feira'
+        WHEN DAYOFWEEK(p.createdAt) = 3 THEN 'Terça-feira'
+        WHEN DAYOFWEEK(p.createdAt) = 4 THEN 'Quarta-feira'
+        WHEN DAYOFWEEK(p.createdAt) = 5 THEN 'Quinta-feira'
+        WHEN DAYOFWEEK(p.createdAt) = 6 THEN 'Sexta-feira'
+        WHEN DAYOFWEEK(p.createdAt) = 7 THEN 'Sábado'
+    END AS nome_dia,
+    COUNT(p.id) AS "Número de Processos",
+    o.name AS Origem
+
+FROM process p
+INNER JOIN origin o ON o.id = p.origin_id
+WHERE  p.createdAt BETWEEN '{data_inicial} 00:00:00' AND '{data_final} 23:59:00'
+GROUP BY dia_da_semana, origem
+ORDER BY DAYOFWEEK(p.createdAt)
+
+"""
+def query_processo_empresas_tipo(data_inicial, data_final):
+    return f"""
+SELECT  COALESCE(c.trade_name, COALESCE(c.corporate_name , "")) AS Nome, 
+        COALESCE(count(DISTINCT pi.process_id), 0) as Processos, 
+        COALESCE(tp.name, "") as Tipo  
+from procon_uberlandia.process_involved pi
+inner join procon_uberlandia.process p
+on pi.process_id = p.id 
+left join procon_uberlandia.type_process tp 
+on p.type_process_id = tp.id 
+Left JOIN procon_main.company c 
+ON c.cnpj = pi.involved
+where p.type_process_id in (1, 2, 3, 4, 5, 6) 
+and pi.type_user_id = 1
+and p.createdAt BETWEEN '{data_inicial} 00:00:00' and '{data_final} 23:59:59'
+group by pi.involved, tp.id 
+order by Processos DESC;
+"""
+
+
+"""
+select pi.involved as "cnpj", count(DISTINCT pi.process_id) as "Processos", tp.name  as "Tipo"
+from process_involved pi
+inner join process p 
+left join type_process tp 
+on p.type_process_id = tp.id 
+on pi.process_id = p.id
+where pi.type_user_id = 1
+and p.active = 1
+and p.createdAt BETWEEN '{data_inicial} 00:00:00' AND '{data_final} 23:59:59'
+group by pi.involved, tp.id 
+order by Processos desc;
+"""
+"""
+SELECT c.trade_name AS Nome, count(DISTINCT pi.process_id) as "Processos", tp.name  as "Tipo"
+from procon_uberlandia.process_involved pi
+inner join procon_uberlandia.process p 
+left join procon_uberlandia.type_process tp 
+on p.type_process_id = tp.id 
+on pi.process_id = p.id
+JOIN procon_main.company c ON c.cnpj = pi.involved
+where pi.type_user_id = 1
+and p.active = 1
+and p.createdAt BETWEEN {data_inicial} 00:00:00' AND '{data_final} 23:59:59'
+group by pi.involved, tp.id 
+order by Processos desc;
+"""
+
+def query_triagens(data_inicial, data_final):
+    return f"""
+SELECT sa.name AS Area, ss.name AS Status, COUNT(s.id) AS Triagens FROM screening s
+INNER JOIN screening_area sa ON sa.id = s.screening_area_id
+INNER JOIN screening_status ss ON ss.id = s.screening_status_id
+WHERE s.createdAt BETWEEN '{data_inicial} 00:00:00' AND '{data_final} 23:59:59'
+GROUP BY sa.name, ss.name
+ORDER BY COUNT(s.id) DESC
+
+
+    """
+
+def query_tempo_medio_triagem(data_inicial, data_final):
+    return f"""
+SELECT avg(timestampdiff(MINUTE,createdAt,updatedAt)) AS Tempo
+FROM screening 
+WHERE screening_status_id = 2
+AND createdAt BETWEEN '{data_inicial} 00:00:00' AND '{data_final} 23:59:59'
+
+"""
+
+def query_triagens_por_dia(data_inicial, data_final):
+    return f"""
+SELECT DAYOFWEEK(createdAt) AS dia_da_semana,
+    CASE 
+        WHEN DAYOFWEEK(createdAt) = 1 THEN 'Domingo'
+        WHEN DAYOFWEEK(createdAt) = 2 THEN 'Segunda-feira'
+        WHEN DAYOFWEEK(createdAt) = 3 THEN 'Terça-feira'
+        WHEN DAYOFWEEK(createdAt) = 4 THEN 'Quarta-feira'
+        WHEN DAYOFWEEK(createdAt) = 5 THEN 'Quinta-feira'
+        WHEN DAYOFWEEK(createdAt) = 6 THEN 'Sexta-feira'
+        WHEN DAYOFWEEK(createdAt) = 7 THEN 'Sábado'
+    END AS nome_dia,
+    COUNT(*) AS "Número de Triagens"
+FROM screening
+WHERE  screening.createdAt BETWEEN '{data_inicial} 00:00:00' AND '{data_final} 23:59:59'
+GROUP BY dia_da_semana
+ORDER BY DAYOFWEEK(createdAt)
+
+    """
+
+
+def querry_triagens_por_hora(data_inicial, data_final):
+    return f"""
+ SELECT DATE_FORMAT(createdAt, '%H') AS Hora,
+    COUNT(*) AS "Número de Triagens"
+    
+FROM screening
+WHERE screening.createdAt BETWEEN '{data_inicial} 00:00:00' AND '{data_final} 23:59:59'
+GROUP BY hora;
+
+"""
+
+
+def querry_triagens_por_mes():
+    return """
+SELECT 
+    DATE_FORMAT(createdAt, '%Y/%m') AS 'Mês/Ano',
+    COUNT(*) AS "Número de Triagens"
+FROM screening
+WHERE DAYOFWEEK(createdAt) 
+GROUP BY DATE_FORMAT(createdAt, '%Y/%m');
+
+"""
