@@ -24,7 +24,7 @@ import jwt
 import kaleido
 from PIL import Image
 
-from gerar_relatorio_geral_imagens import *
+
 
 from novas_querys import *
 alt.renderers.set_embed_options(actions=False)
