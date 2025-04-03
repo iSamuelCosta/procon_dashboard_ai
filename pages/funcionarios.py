@@ -14,7 +14,7 @@ from cria_imagens import *
 import html
 from gerar_pdf import *
 from greenlet import getcurrent
-from grafico_visual_funcionario_especifico import *
+#from grafico_visual_funcionario_especifico import *
 
 def convert_df(df):
     # IMPORTANT: Cache the conversion to prevent computation on every rerun
@@ -240,72 +240,72 @@ else:
         fig_interacoes_mes_funcionarios = criar_grafico_linhas(interacoes_por_mes_funcionarios, 'mes_ano', 'Numero de Interações', "Interações por mês", 320)
         st.altair_chart(fig_interacoes_mes_funcionarios, use_container_width=True)
 
-        fig_todas_interacoes.save('imagens/funcionarios/todas_interacoes_funcionario.png', ppi = 500)
-        fig_ultimas_interacoes.save('imagens/funcionarios/ultimas_interacoes_funcionario.png', ppi = 500)
-        fig_interacoes_dia_funcionarios.save('imagens/funcionarios/interacoes_dia_funcionarios.png', ppi = 500)
-        fig_interacoes_mes_funcionarios.save('imagens/funcionarios/interacoes_mes_funcionarios.png', ppi = 500)
+    #     fig_todas_interacoes.save('imagens/funcionarios/todas_interacoes_funcionario.png', ppi = 500)
+    #     fig_ultimas_interacoes.save('imagens/funcionarios/ultimas_interacoes_funcionario.png', ppi = 500)
+    #     fig_interacoes_dia_funcionarios.save('imagens/funcionarios/interacoes_dia_funcionarios.png', ppi = 500)
+    #     fig_interacoes_mes_funcionarios.save('imagens/funcionarios/interacoes_mes_funcionarios.png', ppi = 500)
 
-        altura = max(50, 8 * todas_interacoes_funcionario.shape[0])
+    #     altura = max(50, 8 * todas_interacoes_funcionario.shape[0])
 
 
 
-        pdf_funcionario = grafico_visual_funcionario_especifico(data_filtro[0], data_filtro[1], nome_funcionario, grupo_funcionario, metrics, values, altura)
-        with open("grafico_visual_funcionario_especifico.pdf", "rb") as file:
-            file_bytes = file.read()
-            btn = st.download_button(
-                label="Download PDF",
-                data=file_bytes,
-                file_name="grafico_visual_funcionario_especifico.pdf"
-            )
+    #     pdf_funcionario = grafico_visual_funcionario_especifico(data_filtro[0], data_filtro[1], nome_funcionario, grupo_funcionario, metrics, values, altura)
+    #     with open("grafico_visual_funcionario_especifico.pdf", "rb") as file:
+    #         file_bytes = file.read()
+    #         btn = st.download_button(
+    #             label="Download PDF",
+    #             data=file_bytes,
+    #             file_name="grafico_visual_funcionario_especifico.pdf"
+    #         )
 
         
 
 
 
-    with st.expander("Gerar relátorios"):
-        st.text("Nesse ponto você pode gerar o relátorio com as informações obtidas e ainda selecionar alguns filtros")
+    # with st.expander("Gerar relátorios"):
+    #     st.text("Nesse ponto você pode gerar o relátorio com as informações obtidas e ainda selecionar alguns filtros")
 
-        dt_in = pd.to_datetime(data_filtro[0], format='%d/%m/%Y')
-        dt_in=dt_in.strftime('%d/%m/%Y')
-        dt_fin = pd.to_datetime(data_filtro[1], format='%d/%m/%Y')
-        dt_fin=dt_fin.strftime('%d/%m/%Y')
-        pdf = PDF(dt_in, dt_fin)  # Passando dt_in e dt_fin ao criar uma instância da classe PDF
+    #     dt_in = pd.to_datetime(data_filtro[0], format='%d/%m/%Y')
+    #     dt_in=dt_in.strftime('%d/%m/%Y')
+    #     dt_fin = pd.to_datetime(data_filtro[1], format='%d/%m/%Y')
+    #     dt_fin=dt_fin.strftime('%d/%m/%Y')
+    #     pdf = PDF(dt_in, dt_fin)  # Passando dt_in e dt_fin ao criar uma instância da classe PDF
 
-        def adiciona_tabela(titulo, data):
-            pdf.add_page()
-            pdf.set_font('Times', 'B', 12)
-            pdf.alias_nb_pages()
-            pdf.cell(0, 10, f'{titulo}', 0, 0, 'C')
-            pdf.ln(10)
-            pdf.create_table(data)
+    #     def adiciona_tabela(titulo, data):
+    #         pdf.add_page()
+    #         pdf.set_font('Times', 'B', 12)
+    #         pdf.alias_nb_pages()
+    #         pdf.cell(0, 10, f'{titulo}', 0, 0, 'C')
+    #         pdf.ln(10)
+    #         pdf.create_table(data)
         
-        adiciona_tabela('Produção Atendimento', df_funcionarios_atendimento_mes)
+    #     adiciona_tabela('Produção Atendimento', df_funcionarios_atendimento_mes)
         
-        adiciona_tabela('Produção Saneamento',df_funcionarios_saneamento_mes )
+    #     adiciona_tabela('Produção Saneamento',df_funcionarios_saneamento_mes )
         
-        adiciona_tabela('Produção Saneamento Interação', df_funcionarios_saneamento_mes_interacao) 
+    #     adiciona_tabela('Produção Saneamento Interação', df_funcionarios_saneamento_mes_interacao) 
         
-        adiciona_tabela('Produção Saneamento Audiência', df_funcionarios_saneamento_mes_audiencia)
+    #     adiciona_tabela('Produção Saneamento Audiência', df_funcionarios_saneamento_mes_audiencia)
         
-        adiciona_tabela('Produção Saneamento Resolvido', df_funcionarios_saneamento_mes_resolvido )
+    #     adiciona_tabela('Produção Saneamento Resolvido', df_funcionarios_saneamento_mes_resolvido )
         
-        adiciona_tabela('Produção Saneamento Arquivado',df_funcionarios_saneamento_mes_arquivado )
+    #     adiciona_tabela('Produção Saneamento Arquivado',df_funcionarios_saneamento_mes_arquivado )
         
-        adiciona_tabela('Fale Procon Tratativa', df_fale_procon_tratativa)
+    #     adiciona_tabela('Fale Procon Tratativa', df_fale_procon_tratativa)
 
-        adiciona_tabela('Fale Procon Arquivamentos', df_fale_procon_arquivamentos)
+    #     adiciona_tabela('Fale Procon Arquivamentos', df_fale_procon_arquivamentos)
 
-        adiciona_tabela('Fale Procon Solicitação de Documentos', df_fale_procon_solicitacao)
+    #     adiciona_tabela('Fale Procon Solicitação de Documentos', df_fale_procon_solicitacao)
                    
         
-        pdf.ln(12)
+    #     pdf.ln(12)
 
-        pdf.output('relatorio_funcionarios.pdf', 'F')
+    #     pdf.output('relatorio_funcionarios.pdf', 'F')
                
-        with open("relatorio_funcionarios.pdf", "rb") as file:
-            file_bytes = file.read()
-            btn = st.download_button(
-                label="Download PDF",
-                data=file_bytes,
-                file_name="relatorio_funcionarios.pdf"
-            )
+    #     with open("relatorio_funcionarios.pdf", "rb") as file:
+    #         file_bytes = file.read()
+    #         btn = st.download_button(
+    #             label="Download PDF",
+    #             data=file_bytes,
+    #             file_name="relatorio_funcionarios.pdf"
+    #         )
