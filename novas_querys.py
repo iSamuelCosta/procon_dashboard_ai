@@ -187,14 +187,6 @@ FROM process
 WHERE DAYOFWEEK(createdAt) 
 GROUP BY DATE_FORMAT(createdAt, '%Y/%m');
 
-SELECT 
-    DATE_FORMAT(p.createdAt, '%Y/%m') AS "Mês/Ano",
-    COUNT(p.id) AS "Número de Processos",
-    o.name AS Origem
-FROM process p
-INNER JOIN origin o ON o.id = p.origin_id
-WHERE DAYOFWEEK(p.createdAt) 
-GROUP BY DATE_FORMAT(p.createdAt, '%Y/%m'), Origem;
 """
 
 
@@ -207,7 +199,7 @@ SELECT
 FROM process p
 INNER JOIN origin o ON o.id = p.origin_id
 GROUP BY Data, Origem
-order by Data ASC;
+order by p.createdAt DESC;
 """
 
 def querry_reclamacoes_por_hora(data_inicial, data_final):
@@ -387,3 +379,65 @@ WHERE DAYOFWEEK(createdAt)
 GROUP BY DATE_FORMAT(createdAt, '%Y/%m');
 
 """
+
+def tempo_medio_resolucoes(id):
+
+    return f"""
+
+    SELECT 
+        i.process_id,
+        TIMESTAMPDIFF(DAY, i.created_at, a.archived_at) AS days_to_resolve,
+        i.created_at AS creation_date,
+        a.archived_at AS archived_date
+    FROM 
+        (
+            -- Data de criação do processo (type_interaction_id = {id})
+            SELECT 
+                process_id, 
+                MIN(createdAt) AS created_at
+            FROM 
+                interaction
+            WHERE 
+                type_interaction_id IN  {id} 
+            GROUP BY 
+                process_id
+        ) AS i
+    JOIN 
+        (
+            -- Menor data de arquivamento (type_interaction_id IN (...))
+            SELECT 
+                process_id, 
+                MIN(createdAt) AS archived_at
+            FROM 
+                interaction
+            WHERE 
+                type_interaction_id IN (249, 257, 251, 111, 252, 201, 202, 276, 343)
+            GROUP BY 
+                process_id
+        ) AS a
+    ON 
+        i.process_id = a.process_id;
+
+    """
+
+def query_decisao_de_arquivamento(data_inicial, data_final):
+    return f"""
+SELECT ti.name AS "Interacao" ,Count(DISTINCT(i.process_id)) AS "Qtd" FROM interaction i
+INNER JOIN type_interaction ti ON ti.id = i.type_interaction_id
+WHERE i.type_interaction_id IN (276,278,300,343,344) and i.createdAt BETWEEN '{data_inicial} 00:00:00' AND '{data_final} 23:59:59'
+"""
+
+def query_TACS(data_inicial, data_final):
+    return f"""
+SELECT c.trade_name AS "Empresa", i.title AS "Interação", p.process_number AS "Num Processo", DATE_FORMAT(i.createdAt, '%d/%m/%Y') AS "Data", i.type_interaction_id   FROM interaction i 
+INNER JOIN type_interaction ti ON ti.id = i.type_interaction_id
+INNER JOIN procon_main.company c ON c.cnpj = i.`to` 
+INNER JOIN process p ON p.id = i.process_id
+WHERE ti.name LIKE '% TAC%' and i.createdAt BETWEEN '{data_inicial} 00:00:00' AND '{data_final} 23:59:59'"""
+
+def query_sacoes(data_inicial, data_final):
+    return f"""SELECT c.trade_name AS "Empresa", i.title AS "Interação", p.process_number AS "Num Processo", DATE_FORMAT(i.createdAt, '%d/%m/%Y') AS "Data"   FROM interaction i 
+INNER JOIN type_interaction ti ON ti.id = i.type_interaction_id
+INNER JOIN procon_main.company c ON c.cnpj = i.`to` 
+INNER JOIN process p ON p.id = i.process_id
+WHERE i.type_interaction_id = 165 and i.createdAt BETWEEN '{data_inicial} 00:00:00' AND '{data_final} 23:59:59'"""

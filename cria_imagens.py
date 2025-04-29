@@ -187,7 +187,17 @@ def criar_grafico_horizontal_segmento(
         )
     )
 
-    fig = base + text
+    total_text = (
+        alt.Chart(data)
+        .mark_text(dx=5, dy=3, color="black", align="left")
+        .encode(
+            x=alt.X(f"sum({x_1}):Q").stack("zero"),
+            y=alt.Y(f"{y_1}:N").sort("-x"),
+            text=alt.Text(f"sum({x_1}):Q", format=".1f"),
+        )
+    )
+
+    fig = base + text + total_text
     fig = fig.configure(background="transparent")
 
     if altura_personalizada:
@@ -241,6 +251,29 @@ def criar_grafico_varias_linhas(data, x, y, titulo, tamanho, color):
     grafico = grafico.properties(height=tamanho, width=tamanho * 3)
     grafico = grafico.configure(background="transparent")
     return grafico
+
+def criar_grafico_varias_linhas_2(data, x, y, titulo, tamanho, color):
+    # Criar o gráfico
+    grafico = (
+        alt.Chart(data)
+        .mark_line(point=True)
+        .encode(
+            x=alt.X(x + ":T", title="Data", axis=alt.Axis(format="%m/%Y")),
+            y=y,
+            color=alt.Color(color)
+        )
+    )
+
+    # Adicionar o título centralizado usando properties
+    grafico = grafico.properties(
+        title={"text": titulo, "anchor": "middle"}  # Centralizar o título
+    )
+    text = grafico.mark_text(align="center", baseline="middle", dy=-10).encode(text=y)
+    grafico = grafico + text
+    grafico = grafico.properties(height=tamanho, width=tamanho * 3)
+    grafico = grafico.configure(background="transparent")
+    return grafico
+
 
 
 import plotly.express as px

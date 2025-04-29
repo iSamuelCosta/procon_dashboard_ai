@@ -1064,7 +1064,9 @@ def pega_nome_funcionario(id):
 
 SELECT p.name, sug.login FROM procon_main.person p 
 INNER JOIN procon_main.sec_users_groups sug ON sug.login = p.cpf
-WHERE sug.group_id = {id}
+INNER JOIN procon_main.sec_users su ON su.login = sug.login
+WHERE su.active = 'Y'
+AND sug.group_id = {id}
 
 
 """

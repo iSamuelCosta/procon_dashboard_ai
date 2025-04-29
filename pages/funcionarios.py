@@ -175,137 +175,140 @@ else:
         with colanf2:
             nome_funcionario = st.selectbox("Qual funcionario quer analizar?", table_nomes_funcionarios['name'], 0)
         filtro_nome_funcionario = table_nomes_funcionarios[table_nomes_funcionarios['name']==nome_funcionario]
-        cpf_nome_funcionario = filtro_nome_funcionario['login'].iloc[0]
-        
-        interacoes_por_dia_funcionarios = conn.query(pega_interacoes_dia_funcionario(data_filtro[0], data_filtro[1], cpf_nome_funcionario), ttl=600)
-        media_interacoes_por_dia_funcionarios = interacoes_por_dia_funcionarios['Numero de Interações'].mean()
-        
-        interacoes_mes_sem_filtro = conn.query(pega_interacoes_mes_funcionario_sem_filtro(cpf_nome_funcionario), ttl=600)
-        
-        if interacoes_mes_sem_filtro.shape[0] == 0:
+        if filtro_nome_funcionario.shape[0] == 0:
             st.text("Não tem informações")
         else:
-
-            media_interacoes_mes_sem_filtro = interacoes_mes_sem_filtro['Numero de Interações'].mean()
+            cpf_nome_funcionario = filtro_nome_funcionario['login'].iloc[0]
             
-            qtd_interacoes_ultimo_mes = interacoes_mes_sem_filtro['Numero de Interações'].iloc[-2]
+            interacoes_por_dia_funcionarios = conn.query(pega_interacoes_dia_funcionario(data_filtro[0], data_filtro[1], cpf_nome_funcionario), ttl=600)
+            media_interacoes_por_dia_funcionarios = interacoes_por_dia_funcionarios['Numero de Interações'].mean()
+            
+            interacoes_mes_sem_filtro = conn.query(pega_interacoes_mes_funcionario_sem_filtro(cpf_nome_funcionario), ttl=600)
+        
+            if interacoes_mes_sem_filtro.shape[0] == 0:
+                st.text("Não tem informações")
+            else:
 
-            qtd_interacoes_mes_atual = interacoes_mes_sem_filtro['Numero de Interações'].iloc[-1]
+                media_interacoes_mes_sem_filtro = interacoes_mes_sem_filtro['Numero de Interações'].mean()
+                
+                qtd_interacoes_ultimo_mes = interacoes_mes_sem_filtro['Numero de Interações'].iloc[-2]
+
+                qtd_interacoes_mes_atual = interacoes_mes_sem_filtro['Numero de Interações'].iloc[-1]
+
+                
+                col1, col2, col3, col4 = st.columns(4)
+                with col1:
+                    with st.container(border=True):
+                        st.metric("Média de interações por dia", f"{media_interacoes_por_dia_funcionarios:.2f}")
+                
+                with col2:
+                    with st.container(border=True):
+                        st.metric("Média de interações por mês", f"{media_interacoes_mes_sem_filtro:.2f}")
+
+                with col3:
+                    with st.container(border=True):
+                        st.metric("Quantidade de interações no último mês", qtd_interacoes_ultimo_mes)
+
+                with col4:
+                    with st.container(border=True):
+                        st.metric("Quantidade de interações no mês atual", qtd_interacoes_mes_atual)
+
+                metrics = [
+                    "Média de interações por dia",
+                    "Média de interações por mês",
+                    "Interações no último mês",
+                    "Interações no mês atual"
+                ]
+
+                values = [
+                    str(f"{media_interacoes_por_dia_funcionarios:.2f}"),
+                    str(f"{media_interacoes_mes_sem_filtro:.2f}"),
+                    str(qtd_interacoes_ultimo_mes),
+                    str(qtd_interacoes_mes_atual)
+                ]
+
+
+            todas_interacoes_funcionario = conn.query(pega_todas_interacoes_funcionario(data_filtro[0], data_filtro[1], cpf_nome_funcionario), ttl=600)
+            fig_todas_interacoes = criar_grafico_horizontal(todas_interacoes_funcionario,'Quantidade de interações','Nome', "Todas interações do funcionario", True, 500)
+            st.altair_chart(fig_todas_interacoes, use_container_width=True)
+
+            ultimas_interacoes_funcionario = conn.query(pega_ultimas_interacoes_funcionario(data_filtro[0], data_filtro[1], cpf_nome_funcionario), ttl=600)
+            fig_ultimas_interacoes = criar_grafico_horizontal(ultimas_interacoes_funcionario,'Quantidade de interações','Nome', "Ultimas interações do funcionario", True, 300)
+            st.altair_chart(fig_ultimas_interacoes, use_container_width=True)
+
+            fig_interacoes_dia_funcionarios = criar_grafico_linhas(interacoes_por_dia_funcionarios, 'dia', 'Numero de Interações', "Interações por dia", 320)
+            st.altair_chart(fig_interacoes_dia_funcionarios, use_container_width=True)
+
+            interacoes_por_mes_funcionarios = conn.query(pega_interacoes_mes_funcionario(data_filtro[0], data_filtro[1], cpf_nome_funcionario), ttl=600)
+            fig_interacoes_mes_funcionarios = criar_grafico_linhas(interacoes_por_mes_funcionarios, 'mes_ano', 'Numero de Interações', "Interações por mês", 320)
+            st.altair_chart(fig_interacoes_mes_funcionarios, use_container_width=True)
+
+        #     fig_todas_interacoes.save('imagens/funcionarios/todas_interacoes_funcionario.png', ppi = 500)
+        #     fig_ultimas_interacoes.save('imagens/funcionarios/ultimas_interacoes_funcionario.png', ppi = 500)
+        #     fig_interacoes_dia_funcionarios.save('imagens/funcionarios/interacoes_dia_funcionarios.png', ppi = 500)
+        #     fig_interacoes_mes_funcionarios.save('imagens/funcionarios/interacoes_mes_funcionarios.png', ppi = 500)
+
+        #     altura = max(50, 8 * todas_interacoes_funcionario.shape[0])
+
+
+
+        #     pdf_funcionario = grafico_visual_funcionario_especifico(data_filtro[0], data_filtro[1], nome_funcionario, grupo_funcionario, metrics, values, altura)
+        #     with open("grafico_visual_funcionario_especifico.pdf", "rb") as file:
+        #         file_bytes = file.read()
+        #         btn = st.download_button(
+        #             label="Download PDF",
+        #             data=file_bytes,
+        #             file_name="grafico_visual_funcionario_especifico.pdf"
+        #         )
 
             
-            col1, col2, col3, col4 = st.columns(4)
-            with col1:
-                with st.container(border=True):
-                    st.metric("Média de interações por dia", f"{media_interacoes_por_dia_funcionarios:.2f}")
+
+
+
+        # with st.expander("Gerar relátorios"):
+        #     st.text("Nesse ponto você pode gerar o relátorio com as informações obtidas e ainda selecionar alguns filtros")
+
+        #     dt_in = pd.to_datetime(data_filtro[0], format='%d/%m/%Y')
+        #     dt_in=dt_in.strftime('%d/%m/%Y')
+        #     dt_fin = pd.to_datetime(data_filtro[1], format='%d/%m/%Y')
+        #     dt_fin=dt_fin.strftime('%d/%m/%Y')
+        #     pdf = PDF(dt_in, dt_fin)  # Passando dt_in e dt_fin ao criar uma instância da classe PDF
+
+        #     def adiciona_tabela(titulo, data):
+        #         pdf.add_page()
+        #         pdf.set_font('Times', 'B', 12)
+        #         pdf.alias_nb_pages()
+        #         pdf.cell(0, 10, f'{titulo}', 0, 0, 'C')
+        #         pdf.ln(10)
+        #         pdf.create_table(data)
             
-            with col2:
-                with st.container(border=True):
-                    st.metric("Média de interações por mês", f"{media_interacoes_mes_sem_filtro:.2f}")
+        #     adiciona_tabela('Produção Atendimento', df_funcionarios_atendimento_mes)
+            
+        #     adiciona_tabela('Produção Saneamento',df_funcionarios_saneamento_mes )
+            
+        #     adiciona_tabela('Produção Saneamento Interação', df_funcionarios_saneamento_mes_interacao) 
+            
+        #     adiciona_tabela('Produção Saneamento Audiência', df_funcionarios_saneamento_mes_audiencia)
+            
+        #     adiciona_tabela('Produção Saneamento Resolvido', df_funcionarios_saneamento_mes_resolvido )
+            
+        #     adiciona_tabela('Produção Saneamento Arquivado',df_funcionarios_saneamento_mes_arquivado )
+            
+        #     adiciona_tabela('Fale Procon Tratativa', df_fale_procon_tratativa)
 
-            with col3:
-                with st.container(border=True):
-                    st.metric("Quantidade de interações no último mês", qtd_interacoes_ultimo_mes)
+        #     adiciona_tabela('Fale Procon Arquivamentos', df_fale_procon_arquivamentos)
 
-            with col4:
-                with st.container(border=True):
-                    st.metric("Quantidade de interações no mês atual", qtd_interacoes_mes_atual)
+        #     adiciona_tabela('Fale Procon Solicitação de Documentos', df_fale_procon_solicitacao)
+                    
+            
+        #     pdf.ln(12)
 
-            metrics = [
-                "Média de interações por dia",
-                "Média de interações por mês",
-                "Interações no último mês",
-                "Interações no mês atual"
-            ]
-
-            values = [
-                str(f"{media_interacoes_por_dia_funcionarios:.2f}"),
-                str(f"{media_interacoes_mes_sem_filtro:.2f}"),
-                str(qtd_interacoes_ultimo_mes),
-                str(qtd_interacoes_mes_atual)
-            ]
-
-
-        todas_interacoes_funcionario = conn.query(pega_todas_interacoes_funcionario(data_filtro[0], data_filtro[1], cpf_nome_funcionario), ttl=600)
-        fig_todas_interacoes = criar_grafico_horizontal(todas_interacoes_funcionario,'Quantidade de interações','Nome', "Todas interações do funcionario", True, 500)
-        st.altair_chart(fig_todas_interacoes, use_container_width=True)
-
-        ultimas_interacoes_funcionario = conn.query(pega_ultimas_interacoes_funcionario(data_filtro[0], data_filtro[1], cpf_nome_funcionario), ttl=600)
-        fig_ultimas_interacoes = criar_grafico_horizontal(ultimas_interacoes_funcionario,'Quantidade de interações','Nome', "Ultimas interações do funcionario", True, 300)
-        st.altair_chart(fig_ultimas_interacoes, use_container_width=True)
-
-        fig_interacoes_dia_funcionarios = criar_grafico_linhas(interacoes_por_dia_funcionarios, 'dia', 'Numero de Interações', "Interações por dia", 320)
-        st.altair_chart(fig_interacoes_dia_funcionarios, use_container_width=True)
-
-        interacoes_por_mes_funcionarios = conn.query(pega_interacoes_mes_funcionario(data_filtro[0], data_filtro[1], cpf_nome_funcionario), ttl=600)
-        fig_interacoes_mes_funcionarios = criar_grafico_linhas(interacoes_por_mes_funcionarios, 'mes_ano', 'Numero de Interações', "Interações por mês", 320)
-        st.altair_chart(fig_interacoes_mes_funcionarios, use_container_width=True)
-
-    #     fig_todas_interacoes.save('imagens/funcionarios/todas_interacoes_funcionario.png', ppi = 500)
-    #     fig_ultimas_interacoes.save('imagens/funcionarios/ultimas_interacoes_funcionario.png', ppi = 500)
-    #     fig_interacoes_dia_funcionarios.save('imagens/funcionarios/interacoes_dia_funcionarios.png', ppi = 500)
-    #     fig_interacoes_mes_funcionarios.save('imagens/funcionarios/interacoes_mes_funcionarios.png', ppi = 500)
-
-    #     altura = max(50, 8 * todas_interacoes_funcionario.shape[0])
-
-
-
-    #     pdf_funcionario = grafico_visual_funcionario_especifico(data_filtro[0], data_filtro[1], nome_funcionario, grupo_funcionario, metrics, values, altura)
-    #     with open("grafico_visual_funcionario_especifico.pdf", "rb") as file:
-    #         file_bytes = file.read()
-    #         btn = st.download_button(
-    #             label="Download PDF",
-    #             data=file_bytes,
-    #             file_name="grafico_visual_funcionario_especifico.pdf"
-    #         )
-
-        
-
-
-
-    # with st.expander("Gerar relátorios"):
-    #     st.text("Nesse ponto você pode gerar o relátorio com as informações obtidas e ainda selecionar alguns filtros")
-
-    #     dt_in = pd.to_datetime(data_filtro[0], format='%d/%m/%Y')
-    #     dt_in=dt_in.strftime('%d/%m/%Y')
-    #     dt_fin = pd.to_datetime(data_filtro[1], format='%d/%m/%Y')
-    #     dt_fin=dt_fin.strftime('%d/%m/%Y')
-    #     pdf = PDF(dt_in, dt_fin)  # Passando dt_in e dt_fin ao criar uma instância da classe PDF
-
-    #     def adiciona_tabela(titulo, data):
-    #         pdf.add_page()
-    #         pdf.set_font('Times', 'B', 12)
-    #         pdf.alias_nb_pages()
-    #         pdf.cell(0, 10, f'{titulo}', 0, 0, 'C')
-    #         pdf.ln(10)
-    #         pdf.create_table(data)
-        
-    #     adiciona_tabela('Produção Atendimento', df_funcionarios_atendimento_mes)
-        
-    #     adiciona_tabela('Produção Saneamento',df_funcionarios_saneamento_mes )
-        
-    #     adiciona_tabela('Produção Saneamento Interação', df_funcionarios_saneamento_mes_interacao) 
-        
-    #     adiciona_tabela('Produção Saneamento Audiência', df_funcionarios_saneamento_mes_audiencia)
-        
-    #     adiciona_tabela('Produção Saneamento Resolvido', df_funcionarios_saneamento_mes_resolvido )
-        
-    #     adiciona_tabela('Produção Saneamento Arquivado',df_funcionarios_saneamento_mes_arquivado )
-        
-    #     adiciona_tabela('Fale Procon Tratativa', df_fale_procon_tratativa)
-
-    #     adiciona_tabela('Fale Procon Arquivamentos', df_fale_procon_arquivamentos)
-
-    #     adiciona_tabela('Fale Procon Solicitação de Documentos', df_fale_procon_solicitacao)
-                   
-        
-    #     pdf.ln(12)
-
-    #     pdf.output('relatorio_funcionarios.pdf', 'F')
-               
-    #     with open("relatorio_funcionarios.pdf", "rb") as file:
-    #         file_bytes = file.read()
-    #         btn = st.download_button(
-    #             label="Download PDF",
-    #             data=file_bytes,
-    #             file_name="relatorio_funcionarios.pdf"
-    #         )
+        #     pdf.output('relatorio_funcionarios.pdf', 'F')
+                
+        #     with open("relatorio_funcionarios.pdf", "rb") as file:
+        #         file_bytes = file.read()
+        #         btn = st.download_button(
+        #             label="Download PDF",
+        #             data=file_bytes,
+        #             file_name="relatorio_funcionarios.pdf"
+        #         )
