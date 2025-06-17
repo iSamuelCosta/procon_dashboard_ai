@@ -1,2 +1,8 @@
 relatorio*.pdf
 __pycache__/
+
+# Ambientes virtuais
+venv/
+.venv/
+venve/
+docker-robos/venve/

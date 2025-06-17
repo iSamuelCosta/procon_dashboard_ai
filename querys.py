@@ -47,6 +47,11 @@ from
 ) as x; 
 """
 
+def query_conta_auto_constatacao(data_inicial, data_final):
+    return f"""
+    SELECT COUNT(*) FROM interaction i WHERE i.type_interaction_id = 7 and i.createdAt BETWEEN '{data_inicial} 00:00:00' and '{data_final} 23:59:59'"""
+
+
 
 def query_conta_processo_especifico(id, data_inicial, data_final, tabela):
     return f"""
@@ -374,7 +379,7 @@ def query_triagens(data_inicial, data_final):
 SELECT sa.name AS Area, ss.name AS Status, COUNT(s.id) AS Triagens FROM screening s
 INNER JOIN screening_area sa ON sa.id = s.screening_area_id
 INNER JOIN screening_status ss ON ss.id = s.screening_status_id
-WHERE s.createdAt BETWEEN '{data_inicial} 00:00:00' AND '{data_final} 23:59:59'
+WHERE s.createdAt BETWEEN '{data_inicial} 00:00:00' AND '{data_final} 23:59:59' and s.screening_area_id = 1
 GROUP BY sa.name, ss.name
 ORDER BY COUNT(s.id) DESC
 
@@ -386,7 +391,7 @@ def query_tempo_medio_triagem(data_inicial, data_final):
     return f"""
 SELECT avg(timestampdiff(MINUTE,createdAt,updatedAt)) AS Tempo
 FROM screening 
-WHERE screening_status_id = 2
+WHERE screening_status_id = 2 and screening_area_id = 1
 AND createdAt BETWEEN '{data_inicial} 00:00:00' AND '{data_final} 23:59:59'
 
 """
@@ -1174,9 +1179,13 @@ GROUP BY mc.meet_status_id
 
 def audiencias_por_ata(data_inicial, data_final):
     return f"""
-SELECT COUNT(*) AS 'Número de Audiências', name AS 'Ata de Audiência'
-FROM meet_resolution WHERE start BETWEEN '{data_inicial}' AND '{data_final}'
-GROUP BY NAME
+SELECT COUNT(mr.meet_calendar_id) AS 'Número de Audiências', mr.`name` AS 'Ata de Audiência'
+FROM meet_resolution mr
+INNER JOIN meet_calendar mc ON mc.id = mr.meet_calendar_id
+
+
+WHERE mc.meet_status_id = 4 and mc.start_date BETWEEN '{data_inicial}' AND '{data_final}'
+GROUP BY mr.`name`
 """
 
 def validate_user_session(session):

@@ -73,35 +73,35 @@ with last_coco:
 ##################
 
 
-@st.dialog(
-    "Usuário não autorizado",
-    width="large",
-)
-def auth_dialog():
-    st.write(
-        "Caso deseje solicitar acesso entre em contato com procon@uberlandia.mg.gov.br"
-    )
-    st.button("Sair")
-    st.stop()
+# @st.dialog(
+#     "Usuário não autorizado",
+#     width="large",
+# )
+# def auth_dialog():
+#     st.write(
+#         "Caso deseje solicitar acesso entre em contato com procon@uberlandia.mg.gov.br"
+#     )
+#     st.button("Sair")
+#     st.stop()
 
-    # Atalho para comentar várias linhas no Visual Studio:
-    # Selecione as linhas que deseja comentar e pressione `Ctrl + K, Ctrl + C` para comentar.
-    # Para descomentar, pressione `Ctrl + K, Ctrl + U`.
-try:
-    session = st.query_params["session"]
-    # session = jwt.encode({"session": session}, "38c0d94037434816b99f51ea5051ffea", algorithm="HS256")
-    session = jwt.decode(
-        session, "38c0d94037434816b99f51ea5051ffea", algorithms="HS256"
-    )
-    print(session)
-    user_authenticated = conn.query(validate_user_session(session["session"]))
-    print(user_authenticated)
-except:
-    auth_dialog()
+#     # Atalho para comentar várias linhas no Visual Studio:
+#     # Selecione as linhas que deseja comentar e pressione `Ctrl + K, Ctrl + C` para comentar.
+#     # Para descomentar, pressione `Ctrl + K, Ctrl + U`.
+# try:
+#     session = st.query_params["session"]
+#     # session = jwt.encode({"session": session}, "38c0d94037434816b99f51ea5051ffea", algorithm="HS256")
+#     session = jwt.decode(
+#         session, "38c0d94037434816b99f51ea5051ffea", algorithms="HS256"
+#     )
+#     print(session)
+#     user_authenticated = conn.query(validate_user_session(session["session"]))
+#     print(user_authenticated)
+# except:
+#     auth_dialog()
 
 
-if len(user_authenticated) == 0:
-    auth_dialog()
+# if len(user_authenticated) == 0:
+#     auth_dialog()
 
 if len(data_filtro) < 2:
 
@@ -128,7 +128,7 @@ else:
         )
         n_processos_administrativo_aberta = conn.query(
             query_conta_processo_aberto(
-                "(2, 263, 268)", data_filtro[0], data_filtro[1], "process_administrative"
+                "(2, 263, 268, 6)", data_filtro[0], data_filtro[1], "process_administrative"
             ),
             ttl=600,
         )
@@ -146,7 +146,7 @@ else:
         )
         n_begociacao_aberta = conn.query(
             query_conta_processo_aberto(
-                "(151)", data_filtro[0], data_filtro[1], "process_debt_negotiation"
+                "(151, 174)", data_filtro[0], data_filtro[1], "process_debt_negotiation"
             ),
             ttl=600,
         )
@@ -165,13 +165,15 @@ else:
         )
 
         def display_metric(metric_name, data_series):
-            if not data_series.empty and all(
-                isinstance(val, (int, float, str, type(None))) for val in data_series
-            ):
-                st.metric(metric_name, data_series)
+            # Se for Series/DataFrame, verifica se está vazio, senão trata como escalar
+            if isinstance(data_series, (pd.Series, pd.DataFrame)):
+                if not data_series.empty:
+                    st.metric(metric_name, data_series.iloc[0] if isinstance(data_series, pd.Series) else data_series.values[0][0])
+                else:
+                    st.metric(metric_name, 0)
             else:
-                # Se o DataFrame ou Series estiver vazio, exibe a métrica com valor 0
-                st.metric(metric_name, 0)
+                # Se for escalar (int, float, numpy.int64, etc.)
+                st.metric(metric_name, data_series if data_series is not None else 0)
 
         with col11:
             display_metric(
@@ -193,7 +195,101 @@ else:
             )
         with col15:
             display_metric("Nº de Negociações", n_begociacao_aberta["Numero de Processos"])
+        
+        co1, col2, col3, col4, col5 = st.columns(
+        5, vertical_alignment="bottom", gap="large"
+         )
     
+        with co1:
+            qtd_demanda = conn.query(
+                query_conta_processo_aberto(
+                    "(4)", data_filtro[0], data_filtro[1], "process_demand"
+                ),
+                ttl=600,
+            )
+            display_metric(
+                "Nº de Demandas",
+                qtd_demanda["Numero de Processos"],
+            )
+        with col2:
+            qtd_fiscalizacao = conn.query(
+                query_conta_processo_aberto(
+                    "(7,8)", data_filtro[0], data_filtro[1], "process_inspection"
+                ),
+                ttl=600,
+            )
+            display_metric(
+                "Nº de Fiscalizações",
+                qtd_fiscalizacao["Numero de Processos"],
+            )
+        with col3:
+            qtd_auto_constatacao = conn.query(
+                query_conta_auto_constatacao(
+                    data_filtro[0], data_filtro[1], ("(7)")
+                ),
+                ttl=600
+            )
+            display_metric(
+                "Nº de Autos de Constatação",
+                qtd_auto_constatacao["COUNT(*)"],
+            )
+        with col4:
+            qtd_auto_infracao = conn.query(
+                query_conta_auto_constatacao(
+                    data_filtro[0], data_filtro[1], ("(6,267)")
+                ),
+                ttl=600
+            )
+            display_metric(
+                "Nº de Autos de Infração",
+                qtd_auto_infracao["COUNT(*)"],
+            )
+
+        with col5:
+            qtd_auto_apreensao = conn.query(
+                query_conta_auto_constatacao(
+                    data_filtro[0], data_filtro[1], ("(8)")
+                ),
+                ttl=600
+            )
+            display_metric(
+                "Nº de Autos de Apreensão",
+                qtd_auto_apreensao["COUNT(*)"],
+            )
+           
+        
+
+
+        
+        origem_processo = conn.query(
+            querry_origem_processo(data_filtro[0], data_filtro[1]), ttl=600
+        )
+
+        fig_origem_2 = cria_grafico_pizza_plotly(
+            origem_processo["Origem"],
+            origem_processo["Numero de Processos"],
+            "Processos por origem",
+            altura=500,
+        )
+        with st.container( border=True):
+            co1, col2 = st.columns([5, 1])
+            with co1:
+                st.plotly_chart(fig_origem_2, use_container_width=True)
+            with col2:
+                # Exibe os dados de origem_processo em cards Markdown
+                for idx, row in origem_processo.iterrows():
+                    st.markdown(
+                        f"""
+                        <div style="background-color:#f8f9fa; border-radius:10px; padding:5px; margin-bottom:10px; box-shadow:0 2px 6px rgba(0,0,0,0.05);">
+                            <h4 style="margin:0; color:#333;">{row['Origem']}</h4>
+                            <p style="font-size:15px; font-weight:bold; margin:0; color:#007bff;">{row['Numero de Processos']}</p>
+                        </div>
+                        """,
+                        unsafe_allow_html=True,
+                    )
+
+    
+
     with st.container(border = True):
         col1, col2 = st.columns([9, 1])
         with col1:
@@ -265,16 +361,7 @@ else:
         with col15:
             display_metric("Nº de Negociações", n_begociacao["Numero de Processos"])
 
-        origem_processo = conn.query(
-            querry_origem_processo(data_filtro[0], data_filtro[1]), ttl=600
-        )
-
-        fig_origem_2 = cria_grafico_pizza_plotly(
-            origem_processo["Origem"],
-            origem_processo["Numero de Processos"],
-            "Processos por origem",
-            altura=410,
-        )
+        
         
         fig_origem = cria_grafico_pizza(
             origem_processo,
@@ -295,11 +382,13 @@ else:
             altura=400,
         )
 
-        col21, col22 = st.columns(2)
-        with col22:
-            st.plotly_chart(fig_origem_2, use_container_width=True)
-        with col21:
-            st.altair_chart(fig_tipo_processo, use_container_width=True)
+        # col21, col22 = st.columns(2)
+        
+        
+        # with col21:
+        #     st.altair_chart(fig_tipo_processo, use_container_width=True)
+    
+
 
     acordos_celebrados = conn.query(
         acordos_celebrados_por_tipo_de_processo(data_filtro[0], data_filtro[1]), ttl=600
@@ -310,8 +399,8 @@ else:
             st.header("Acordos Celebrados")
         with col2:
             info_tooltip("As informações são referentes os acordos celebrados no período selecionado.")
-        col1, col2, col3, col4, col5 = st.columns(
-            5, vertical_alignment="bottom", gap="large")
+        col1, col2, col3, col4, col5, col6, col7 = st.columns(
+            7, vertical_alignment="bottom", gap="large")
         
         with col1:
             total_reclamacoes_individuais = acordos_celebrados[acordos_celebrados["Tipo de Processo"] == "Reclamação Individual"]["Processos"].sum()
@@ -323,7 +412,7 @@ else:
             )
 
         with col2:
-            total_processos_administrativos = acordos_celebrados[acordos_celebrados["Tipo de Processo"] == "Processo Administrativo"]["Processos"].sum()
+            total_processos_administrativos = acordos_celebrados[acordos_celebrados["Tipo de Processo"] == "Negociação de Dívida"]["Processos"].sum()
             total_processos_administrativos_series = pd.Series([total_processos_administrativos])
 
             display_metric(
@@ -350,12 +439,27 @@ else:
             )
         
         with col5:
-            total_negociacoes = acordos_celebrados[acordos_celebrados["Tipo de Processo"] == "Negociação de Dívida"]["Processos"].sum()
+            total_negociacoes = acordos_celebrados[acordos_celebrados["Tipo de Processo"] == "Processo Administrativo"]["Processos"].sum()
             total_negociacoes_series = pd.Series([total_negociacoes])
 
             display_metric(
                 "Negociação de Dívida",
                 total_negociacoes_series,
+            )
+        
+        with col6:
+            total_denuncias = acordos_celebrados[acordos_celebrados["Tipo de Processo"] == "Denúncia"]["Processos"].sum()
+            total_denuncias_series = pd.Series([total_denuncias])
+            display_metric(
+                "Denúncia",
+                total_denuncias_series,
+            )
+        with col7:
+            total_acordos = acordos_celebrados["Processos"].sum()
+            total_acordos_series = pd.Series([total_acordos])
+            display_metric(
+                "Total de Acordos Celebrados",
+                total_acordos_series,
             )
 
         
@@ -375,6 +479,7 @@ else:
         with st.container(height=320, border=False):
             st.altair_chart(fig_acordos_celebrados, use_container_width=True)
 
+
     with st.container(border = True):
         col1, col2 = st.columns([9, 1])
         with col1:
@@ -386,38 +491,71 @@ else:
         )
         audiencias = audiencias[audiencias["Status"] != "Feriado"]
 
-        fig_audiencias = criar_grafico_horizontal(
+        fig_audiencias = cria_grafico_pizza(
             audiencias,
             "Audiências",
             "Status",
-            "Audiências",
-            altura_personalizada=True,
-            altura=400,
+            "Audiências por Status",
+            80,
+            "middle",
         )
 
-        with st.container(height=400, border=False):
-            st.altair_chart(fig_audiencias, use_container_width=True)
+        col1, col2 = st.columns([4, 1])
+
+        with col1:
+            with st.container(height=400, border=False):
+                st.altair_chart(fig_audiencias, use_container_width=True)
+            
+
+            audiencias_ata = conn.query(
+                audiencias_por_ata(data_filtro[0], data_filtro[1]), ttl=600
+            )
+            audiencias_ata["Ata de Audiência"] = audiencias_ata["Ata de Audiência"].str.replace(
+                "Ata - ", "", regex=False
+            )
+
+            
+            fig_audiencias_ata = criar_grafico_horizontal(
+                audiencias_ata,
+                "Número de Audiências",
+                "Ata de Audiência",
+                "Audiências por Ata",
+                altura_personalizada=True,
+                altura=400,
+            )
+
+            with st.container(height=400, border=False):
+                st.altair_chart(fig_audiencias_ata, use_container_width=True)
+        with col2:
+            
+            qtd_realizada = audiencias[audiencias["Status"] == "Realizada"]["Audiências"].sum()
+
+            
+            qtd_cancelada = audiencias[audiencias["Status"] == "Cancelada"]["Audiências"].sum()
+            qtd_reagenda = conn.query(
+                query_conta_audiencia_remarcada(data_filtro[0], data_filtro[1]), ttl=600
+            )["Número de Audiências Remarcadas"].values[0]
+            display_metric("Nº de Audiências Realizadas", qtd_realizada)
+            display_metric("Nº de Audiências Canceladas", qtd_cancelada)
+            display_metric("Nº de Audiências Remarcadas", qtd_reagenda)
+        ausencia = conn.query(
+            query_conta_ausencia_fonecedor(data_filtro[0], data_filtro[1]), ttl=600
+        )
         
-
-        audiencias_ata = conn.query(
-            audiencias_por_ata(data_filtro[0], data_filtro[1]), ttl=600
-        )
-        audiencias_ata["Ata de Audiência"] = audiencias_ata["Ata de Audiência"].str.replace(
-            "Ata - ", "", regex=False
-        )
-
-        
-        fig_audiencias_ata = criar_grafico_horizontal(
-            audiencias_ata,
-            "Número de Audiências",
-            "Ata de Audiência",
-            "Audiências por Ata",
+        fig_ausencias = criar_grafico_horizontal(
+            ausencia,
+            "Número de Ausências",
+            "Empresa",
+            "Ausências por Fornecedor",
             altura_personalizada=True,
-            altura=400,
+            altura=(ausencia.shape[0]) * 40,
         )
-
         with st.container(height=400, border=False):
-            st.altair_chart(fig_audiencias_ata, use_container_width=True)
+            st.altair_chart(fig_ausencias, use_container_width=True)
+
+
+
+            
 
     classifica = conn.query(querry_classifica(data_filtro[0], data_filtro[1]), ttl=600)
 
@@ -691,29 +829,30 @@ else:
         with col2:
             info_tooltip("As informações são referentes as triagens realizadas no período selecionado.")
         triagens = conn.query(query_triagens(data_filtro[0], data_filtro[1]), ttl=600)
+        
 
 
-
-        triagens_atendimento = triagens[triagens["Area"].str.contains("Atendimento", na=False)]
-        triagens_outros = triagens[~triagens["Area"].str.contains("Atendimento", na=False)]
+        
+        
         tempo_medio_triagem = conn.query(
             query_tempo_medio_triagem(data_filtro[0], data_filtro[1]), ttl=600
         )
 
         fig_triagem_atendimento = criar_grafico_horizontal_segmento(
-            triagens_atendimento,
+            triagens,
             "Triagens",
             "Area",
-            "Triagens de atendimento",
+            "Triagens",
             "Status",
             "Status da Triagem",
             220,
             True,
-            280
+            500
+        
         )
 
         fig_triagem_outros = criar_grafico_horizontal_segmento(
-            triagens_outros,
+            triagens,
             "Triagens",
             "Area",
             "Aréas com mais triagens",
@@ -728,11 +867,11 @@ else:
 
         col61, col62 = st.columns([5, 1])
         with col61:
-            with st.container(height=300, border=False):
+            with st.container(height=600, border=False):
                 
                 st.altair_chart(fig_triagem_atendimento, use_container_width=True)
-            with st.container(height=300, border=False):
-                st.altair_chart(fig_triagem_outros, use_container_width=True)
+            # with st.container(height=300, border=False):
+            #     st.altair_chart(fig_triagem_outros, use_container_width=True)
         with col62:
             total_triagens = triagens["Triagens"].sum()
             st.metric("Número de triagens", total_triagens)
@@ -760,8 +899,9 @@ else:
         ######################################################################################################
 
         triagens_dia = conn.query(
-            query_triagens_por_dia(data_filtro[0], data_filtro[1]), ttl=600
+            query_triagens_por_dia(data_filtro[0], data_filtro[1]), ttl=60
         )
+        
         triagens_dia["dia_da_semana"] = triagens_dia["dia_da_semana"].astype(str)
         triagens_dia["Dia"] = triagens_dia.apply(juntar_colunas, axis=1)
         fig_triagens_dia = criar_grafico_linhas(

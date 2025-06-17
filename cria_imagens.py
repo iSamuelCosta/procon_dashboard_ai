@@ -10,8 +10,22 @@ alt.renderers.set_embed_options(actions=False)
 def criar_grafico_horizontal(
     data, x, y, titulo, altura_personalizada=False, altura=None, com_borda=None
 ):
+    # Calcular porcentagem
+    total = data[x].sum()
+    data = data.copy()
+    data["percent"] = data[x] / total * 100
+
     # Criar o gráfico
-    base = alt.Chart(data).encode(x=alt.X(x), y=alt.Y(y).sort("-x").title(""), text=x)
+    base = alt.Chart(data).encode(
+        x=alt.X(x),
+        y=alt.Y(y).sort("-x").title(""),
+        text=x,
+        tooltip=[
+            alt.Tooltip(x, title="Valor"),
+            alt.Tooltip("percent:Q", title="Porcentagem", format=".2f"),
+            alt.Tooltip(y, title="Categoria"),
+        ]
+    )
 
     # Adicionar o título centralizado usando properties
     base = base.properties(
@@ -31,7 +45,6 @@ def criar_grafico_horizontal(
         fig = fig.configure(background="rgba(207, 241, 255, 1)").configure_axis(
             labelLimit=120
         )
-
     else:
         fig = fig.configure(background="transparent").configure_axis(labelLimit=120)
 

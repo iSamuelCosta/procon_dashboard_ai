@@ -48,6 +48,11 @@ from
 """
 
 
+def query_conta_auto_constatacao(data_inicial, data_final, id):
+    return f"""
+    SELECT COUNT(*) FROM interaction i WHERE i.type_interaction_id in {id} and i.createdAt BETWEEN '{data_inicial} 00:00:00' and '{data_final} 23:59:59'"""
+
+
 def query_conta_processo_especifico(id, tabela):
     return f"""
     select tp.name AS "Tipo de Processo", COUNT(p.id) AS "Numero de Processos" from process p 
@@ -93,15 +98,35 @@ def audiencias_por_status(data_inicial, data_final):
     return f"""
 SELECT count(mc.id) as "Audiências", ms.name as "Status" 
 FROM meet_calendar mc left join meet_status ms ON ms.id = mc.meet_status_id 
-WHERE mc.start_date BETWEEN '{data_inicial}' AND '{data_final}'
+WHERE mc.start_date BETWEEN '{data_inicial}' AND '{data_final}' and mc.meet_status_id IN (4, 2)
 GROUP BY mc.meet_status_id
 """
 def audiencias_por_ata(data_inicial, data_final):
     return f"""
-SELECT COUNT(*) AS 'Número de Audiências', name AS 'Ata de Audiência'
-FROM meet_resolution WHERE start BETWEEN '{data_inicial}' AND '{data_final}'
-GROUP BY NAME
+SELECT COUNT(mr.meet_calendar_id) AS 'Número de Audiências', mr.`name` AS 'Ata de Audiência'
+FROM meet_resolution mr
+INNER JOIN meet_calendar mc ON mc.id = mr.meet_calendar_id
+
+
+WHERE mc.meet_status_id = 4 and mc.start_date BETWEEN '{data_inicial}' AND '{data_final}'
+GROUP BY mr.`name`
 """
+
+def query_conta_audiencia_remarcada(data_inicial, data_final):
+    return f"""
+SELECT COUNT(*) AS "Número de Audiências Remarcadas"
+from interaction i
+where i.type_interaction_id = 277 and i.createdAt BETWEEN '{data_inicial} 00:00:00' AND '{data_final} 23:59:59'
+"""
+
+def query_conta_ausencia_fonecedor(data_inicial, data_final):
+    return f"""SELECT c.trade_name as "Empresa",COUNT(DISTINCT(i.process_id)) AS "Número de Ausências" FROM interaction i
+INNER join procon_main.company c ON c.cnpj = i.`to`
+INNER JOIN meet_resolution mr ON mr.process_id = i.process_id
+WHERE mr.meet_status_id = 4 AND i.type_interaction_id = 185 AND i.createdAt BETWEEN '{data_inicial} 00:00:00' AND '{data_final} 23:59:59'
+GROUP BY c.trade_name
+ORDER BY COUNT(DISTINCT(i.process_id)) DEsc"""
+
 
 def validate_user_session(session):
     return f"""
@@ -320,7 +345,7 @@ def query_triagens(data_inicial, data_final):
 SELECT sa.name AS Area, ss.name AS Status, COUNT(s.id) AS Triagens FROM screening s
 INNER JOIN screening_area sa ON sa.id = s.screening_area_id
 INNER JOIN screening_status ss ON ss.id = s.screening_status_id
-WHERE s.createdAt BETWEEN '{data_inicial} 00:00:00' AND '{data_final} 23:59:59'
+WHERE s.createdAt BETWEEN '{data_inicial} 00:00:00' AND '{data_final} 23:59:59' 
 GROUP BY sa.name, ss.name
 ORDER BY COUNT(s.id) DESC
 
