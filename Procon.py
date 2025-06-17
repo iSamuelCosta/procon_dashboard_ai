@@ -73,35 +73,35 @@ with last_coco:
 ##################
 
 
-# @st.dialog(
-#     "Usuário não autorizado",
-#     width="large",
-# )
-# def auth_dialog():
-#     st.write(
-#         "Caso deseje solicitar acesso entre em contato com procon@uberlandia.mg.gov.br"
-#     )
-#     st.button("Sair")
-#     st.stop()
+@st.dialog(
+    "Usuário não autorizado",
+    width="large",
+)
+def auth_dialog():
+    st.write(
+        "Caso deseje solicitar acesso entre em contato com procon@uberlandia.mg.gov.br"
+    )
+    st.button("Sair")
+    st.stop()
 
-#     # Atalho para comentar várias linhas no Visual Studio:
-#     # Selecione as linhas que deseja comentar e pressione `Ctrl + K, Ctrl + C` para comentar.
-#     # Para descomentar, pressione `Ctrl + K, Ctrl + U`.
-# try:
-#     session = st.query_params["session"]
-#     # session = jwt.encode({"session": session}, "38c0d94037434816b99f51ea5051ffea", algorithm="HS256")
-#     session = jwt.decode(
-#         session, "38c0d94037434816b99f51ea5051ffea", algorithms="HS256"
-#     )
-#     print(session)
-#     user_authenticated = conn.query(validate_user_session(session["session"]))
-#     print(user_authenticated)
-# except:
-#     auth_dialog()
+    # Atalho para comentar várias linhas no Visual Studio:
+    # Selecione as linhas que deseja comentar e pressione `Ctrl + K, Ctrl + C` para comentar.
+    # Para descomentar, pressione `Ctrl + K, Ctrl + U`.
+try:
+    session = st.query_params["session"]
+    # session = jwt.encode({"session": session}, "38c0d94037434816b99f51ea5051ffea", algorithm="HS256")
+    session = jwt.decode(
+        session, "38c0d94037434816b99f51ea5051ffea", algorithms="HS256"
+    )
+    print(session)
+    user_authenticated = conn.query(validate_user_session(session["session"]))
+    print(user_authenticated)
+except:
+    auth_dialog()
 
 
-# if len(user_authenticated) == 0:
-#     auth_dialog()
+if len(user_authenticated) == 0:
+    auth_dialog()
 
 if len(data_filtro) < 2:
 
@@ -914,11 +914,11 @@ else:
 
     #######################################################################################################
 
-    tempo_medio_individual = conn.query(tempo_medio_resolucoes("(20)"), ttl=600)
-    tempo_medio_administrativo = conn.query(tempo_medio_resolucoes("(2, 263, 268)"), ttl=600)
-    tempo_medio_simples = conn.query(tempo_medio_resolucoes("(150)"), ttl=600)
-    tempo_medio_denuncia = conn.query(tempo_medio_resolucoes("(3)"), ttl=600)
-    tempo_medio_negociacao = conn.query(tempo_medio_resolucoes("(151)"), ttl=600)
+    tempo_medio_individual = conn.query(tempo_medio_resolucoes_certo(data_filtro[0], data_filtro[1], "(20, 172)", "(249, 240,111, 251, 74,12,10, 9, 173, 175, 294, 166, 201, 3)"), ttl=600)
+    tempo_medio_administrativo = conn.query(tempo_medio_resolucoes_certo(data_filtro[0], data_filtro[1], "(2, 263, 268, 6, 173)", "(249, 240,111, 251, 74,12,10, 9, 173, 175, 294, 166, 201, 3)"), ttl=600)
+    tempo_medio_simples = conn.query(tempo_medio_resolucoes_certo(data_filtro[0], data_filtro[1], "(150, 175)", "(249, 172, 251, 174, 111,24)"), ttl=600)
+    tempo_medio_denuncia = conn.query(tempo_medio_resolucoes_certo(data_filtro[0], data_filtro[1], "(3)", "(346, 257, 172, 173)"), ttl=600)
+    tempo_medio_negociacao = conn.query(tempo_medio_resolucoes_certo(data_filtro[0], data_filtro[1], "(151, 174)", "(201, 240, 249, 172,245)"), ttl=600)
 
     medida_tempo_individual = tempo_medio_individual["days_to_resolve"].mean()
     medida_tempo_administrativo = tempo_medio_administrativo["days_to_resolve"].mean()
@@ -931,7 +931,7 @@ else:
 
             st.header("Média de Tempo de Resolução")
         with col2:
-            info_tooltip("As informações são referentes a média de tempo de resolução de todos os processos.")
+            info_tooltip("As informações são referentes a média de tempo de resolução do periodo selecionado.")
         col1, col2, col3, col4, col5 = st.columns(
             5, vertical_alignment="bottom", gap="large")
         with col1:
@@ -1072,5 +1072,5 @@ else:
             st.dataframe(sancao[['Empresa', 'Interação', 'Num Processo', 'Data']], height=300, use_container_width=True, hide_index=True)
         with col4:
             st.metric("Número de Sanções", sancao.shape[0])
-            
-        
+    
+    

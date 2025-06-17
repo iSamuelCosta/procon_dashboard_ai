@@ -230,10 +230,10 @@ order by p.createdAt DESC;
 def querry_reclamacoes_por_hora(data_inicial, data_final):
     return f"""
  SELECT DATE_FORMAT(createdAt, '%H') AS Hora,
-    COUNT(*) AS "Número de Processos"
+    COUNT(*) AS "Número de Reclamações"
     
 FROM process p
-WHERE p.createdAt BETWEEN '{data_inicial} 00:00:00' AND '{data_final} 23:59:00'
+WHERE p.origin_id =1 and p.createdAt BETWEEN '{data_inicial} 00:00:00' AND '{data_final} 23:59:00' 
 GROUP BY DATE_FORMAT(createdAt, '%H');
 
 """
@@ -437,6 +437,46 @@ def tempo_medio_resolucoes(id):
                 interaction
             WHERE 
                 type_interaction_id IN (249, 257, 251, 111, 252, 201, 202, 276, 343)
+            GROUP BY 
+                process_id
+        ) AS a
+    ON 
+        i.process_id = a.process_id;
+
+    """
+
+def tempo_medio_resolucoes_certo(data_inicial, data_final,id_criacao, id_arquivamento):
+
+    return f"""
+
+    SELECT 
+        i.process_id,
+        TIMESTAMPDIFF(DAY, i.created_at, a.archived_at) AS days_to_resolve,
+        i.created_at AS creation_date,
+        a.archived_at AS archived_date
+    FROM 
+        (
+            -- Data de criação do processo (type_interaction_id = {id})
+            SELECT 
+                process_id, 
+                MIN(createdAt) AS created_at
+            FROM 
+                interaction
+            WHERE 
+                type_interaction_id IN  {id_criacao} 
+            GROUP BY 
+                process_id
+        ) AS i
+    JOIN 
+        (
+            -- Menor data de arquivamento (type_interaction_id IN (...))
+            SELECT 
+                process_id, 
+                MIN(createdAt) AS archived_at
+            FROM 
+                interaction
+            WHERE 
+                type_interaction_id IN {id_arquivamento} and createdAt BETWEEN '{data_inicial} 00:00:00' AND '{data_final} 23:59:59'
             GROUP BY 
                 process_id
         ) AS a
