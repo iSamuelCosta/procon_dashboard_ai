@@ -60,15 +60,24 @@ with cent_co:
     st.image(caminho_imagens_uberlandia)
 
 
-df_data = conn.query(query_datas(), ttl=600)
+df_data = conn.query(query_datas(), ttl=60)
 
 with last_coco:
-
-    data_filtro = st.date_input(
-        "Selecione um período",
-        (df_data["menor_data"].min(), df_data["maior_data"].max()),
-        format="DD/MM/YYYY",
-    )
+    col1, col3 = st.columns([5, 1])
+    with col1:
+        st.text("")
+        data_filtro = st.date_input(
+            "Selecione um período",
+            (df_data["menor_data"].min(), df_data["maior_data"].max()),
+            format="DD/MM/YYYY",
+        )
+    with col3:
+        st.text("")
+        st.text("")
+        st.text("")
+        if st.button("🔄", help="Limpar cache e recarregar dados"):
+            st.cache_data.clear()
+            st.rerun()
 
 ##################
 
@@ -109,7 +118,7 @@ if len(data_filtro) < 2:
         time.sleep(5)
 
 else:
-    st.markdown("#")
+    
     ############################################################################################################################################
     with st.container(border=True):
         col1, col2 = st.columns([9, 1])
@@ -124,31 +133,31 @@ else:
             query_conta_processo_aberto(
                 "(20)", data_filtro[0], data_filtro[1], "process_individual"
             ),
-            ttl=600,
+            ttl=60,
         )
         n_processos_administrativo_aberta = conn.query(
             query_conta_processo_aberto(
                 "(2, 263, 268, 6)", data_filtro[0], data_filtro[1], "process_administrative"
             ),
-            ttl=600,
+            ttl=60,
         )
         n_simpels_consulta_aberta = conn.query(
             query_conta_processo_aberto(
                 "(150)", data_filtro[0], data_filtro[1], "process_simple_query"
             ),
-            ttl=600,
+            ttl=60,
         )
         n_reclamacao_denuncia_aberta = conn.query(
             query_conta_processo_aberto(
                 "(3)", data_filtro[0], data_filtro[1], "process_report"
             ),
-            ttl=600,
+            ttl=60,
         )
         n_begociacao_aberta = conn.query(
             query_conta_processo_aberto(
                 "(151, 174)", data_filtro[0], data_filtro[1], "process_debt_negotiation"
             ),
-            ttl=600,
+            ttl=60,
         )
 
         tipo_processo_aberta = pd.concat(
@@ -205,7 +214,7 @@ else:
                 query_conta_processo_aberto(
                     "(4)", data_filtro[0], data_filtro[1], "process_demand"
                 ),
-                ttl=600,
+                ttl=60,
             )
             display_metric(
                 "Nº de Demandas",
@@ -216,7 +225,7 @@ else:
                 query_conta_processo_aberto(
                     "(7,8)", data_filtro[0], data_filtro[1], "process_inspection"
                 ),
-                ttl=600,
+                ttl=60,
             )
             display_metric(
                 "Nº de Fiscalizações",
@@ -227,7 +236,7 @@ else:
                 query_conta_auto_constatacao(
                     data_filtro[0], data_filtro[1], ("(7)")
                 ),
-                ttl=600
+                ttl=60
             )
             display_metric(
                 "Nº de Autos de Constatação",
@@ -238,7 +247,7 @@ else:
                 query_conta_auto_constatacao(
                     data_filtro[0], data_filtro[1], ("(6,267)")
                 ),
-                ttl=600
+                ttl=60
             )
             display_metric(
                 "Nº de Autos de Infração",
@@ -250,7 +259,7 @@ else:
                 query_conta_auto_constatacao(
                     data_filtro[0], data_filtro[1], ("(8)")
                 ),
-                ttl=600
+                ttl=60
             )
             display_metric(
                 "Nº de Autos de Apreensão",
@@ -262,7 +271,7 @@ else:
 
         
         origem_processo = conn.query(
-            querry_origem_processo(data_filtro[0], data_filtro[1]), ttl=600
+            querry_origem_processo(data_filtro[0], data_filtro[1]), ttl=60
         )
 
         fig_origem_2 = cria_grafico_pizza_plotly(
@@ -287,6 +296,7 @@ else:
                         """,
                         unsafe_allow_html=True,
                     )
+            st.info("São considerados apenas Simples Consultas e Reclamações Individuais")
 
     
 
@@ -302,31 +312,31 @@ else:
             query_conta_processo_especifico(
                 2, "process_individual"
             ),
-            ttl=600,
+            ttl=60,
         )
         n_processos_administrativo = conn.query(
             query_conta_processo_especifico(
                 1, "process_administrative"
             ),
-            ttl=600,
+            ttl=60,
         )
         n_simpels_consulta = conn.query(
             query_conta_processo_especifico(
                 3, "process_simple_query"
             ),
-            ttl=600,
+            ttl=60,
         )
         n_reclamacao_denuncia = conn.query(
             query_conta_processo_especifico(
                 6, "process_report"
             ),
-            ttl=600,
+            ttl=60,
         )
         n_begociacao = conn.query(
             query_conta_processo_especifico(
                 4, "process_debt_negotiation"
             ),
-            ttl=600,
+            ttl=60,
         )
 
         tipo_processo = pd.concat(
@@ -391,7 +401,7 @@ else:
 
 
     acordos_celebrados = conn.query(
-        acordos_celebrados_por_tipo_de_processo(data_filtro[0], data_filtro[1]), ttl=600
+        acordos_celebrados_por_tipo_de_processo(data_filtro[0], data_filtro[1]), ttl=60
     )
     with st.container(border = True):
         col1, col2 = st.columns([9, 1])
@@ -487,7 +497,7 @@ else:
         with col2:
             info_tooltip("As informações são referentes as audiências realizadas no período selecionado.")
         audiencias = conn.query(
-            audiencias_por_status(data_filtro[0], data_filtro[1]), ttl=600
+            audiencias_por_status(data_filtro[0], data_filtro[1]), ttl=60
         )
         audiencias = audiencias[audiencias["Status"] != "Feriado"]
 
@@ -508,7 +518,7 @@ else:
             
 
             audiencias_ata = conn.query(
-                audiencias_por_ata(data_filtro[0], data_filtro[1]), ttl=600
+                audiencias_por_ata(data_filtro[0], data_filtro[1]), ttl=60
             )
             audiencias_ata["Ata de Audiência"] = audiencias_ata["Ata de Audiência"].str.replace(
                 "Ata - ", "", regex=False
@@ -533,13 +543,13 @@ else:
             
             qtd_cancelada = audiencias[audiencias["Status"] == "Cancelada"]["Audiências"].sum()
             qtd_reagenda = conn.query(
-                query_conta_audiencia_remarcada(data_filtro[0], data_filtro[1]), ttl=600
+                query_conta_audiencia_remarcada(data_filtro[0], data_filtro[1]), ttl=60
             )["Número de Audiências Remarcadas"].values[0]
             display_metric("Nº de Audiências Realizadas", qtd_realizada)
             display_metric("Nº de Audiências Canceladas", qtd_cancelada)
             display_metric("Nº de Audiências Remarcadas", qtd_reagenda)
         ausencia = conn.query(
-            query_conta_ausencia_fonecedor(data_filtro[0], data_filtro[1]), ttl=600
+            query_conta_ausencia_fonecedor(data_filtro[0], data_filtro[1]), ttl=60
         )
         
         fig_ausencias = criar_grafico_horizontal(
@@ -557,7 +567,7 @@ else:
 
             
 
-    classifica = conn.query(querry_classifica(data_filtro[0], data_filtro[1]), ttl=600)
+    classifica = conn.query(querry_classifica(data_filtro[0], data_filtro[1]), ttl=60)
 
     classifica["all"] = "Classificações"
     fig_classifica = cria_tree_map(
@@ -635,8 +645,8 @@ else:
             "Selecione a origem dos processos por mês", ("Por origem", "Todas as origens")
         )
 
-        reclamacoes_mes = conn.query(querry_reclamacoes_por_mes(), ttl=600)
-        reclamacao_mes_origem = conn.query(querry_reclamacoes_por_mes_origem(), ttl=600)
+        reclamacoes_mes = conn.query(querry_reclamacoes_por_mes(), ttl=60)
+        reclamacao_mes_origem = conn.query(querry_reclamacoes_por_mes_origem(), ttl=60)
 
         
         fig_reclamacoes_mes = criar_grafico_linhas(
@@ -691,10 +701,10 @@ else:
 
         
         reclamacoes_hora = conn.query(
-            querry_reclamacoes_por_hora(data_filtro[0], data_filtro[1]), ttl=600
+            querry_reclamacoes_por_hora(data_filtro[0], data_filtro[1]), ttl=60
         )
         reclamacao_hora_origem = conn.query(
-            querry_reclamacoes_por_hora_origem(data_filtro[0], data_filtro[1]), ttl=600
+            querry_reclamacoes_por_hora_origem(data_filtro[0], data_filtro[1]), ttl=60
         )
         fig_reclamacoes_hora = criar_grafico_linhas(
             reclamacoes_hora, "Hora", "Número de Reclamações", "Reclamações por hora", 350
@@ -738,13 +748,13 @@ else:
         )
 
         reclamacao_dia = conn.query(
-            reclamacao_dia_semana(data_filtro[0], data_filtro[1]), ttl=600
+            reclamacao_dia_semana(data_filtro[0], data_filtro[1]), ttl=60
         )
         reclamacao_dia["dia_da_semana"] = reclamacao_dia["dia_da_semana"].astype(str)
         reclamacao_dia["Dia"] = reclamacao_dia.apply(juntar_colunas, axis=1)
 
         reclamacao_dia_origem = conn.query(
-            reclamacao_dia_semana_origem(data_filtro[0], data_filtro[1]), ttl=600
+            reclamacao_dia_semana_origem(data_filtro[0], data_filtro[1]), ttl=60
         )
         reclamacao_dia_origem["dia_da_semana"] = reclamacao_dia_origem[
             "dia_da_semana"
@@ -788,7 +798,7 @@ else:
         with col2:
             info_tooltip("As informações são referentes as empresas que mais receberam reclamações no período selecionado.")
         cnpj_mais_reclamado_tipo = conn.query(
-            query_processo_empresas_tipo(data_filtro[0], data_filtro[1]), ttl=600
+            query_processo_empresas_tipo(data_filtro[0], data_filtro[1]), ttl=60
         ).head(1000)
         selecao_12_temp = st.multiselect(
             "Selecione o tipo dos processos",
@@ -828,14 +838,14 @@ else:
             st.header("Triagens")
         with col2:
             info_tooltip("As informações são referentes as triagens realizadas no período selecionado.")
-        triagens = conn.query(query_triagens(data_filtro[0], data_filtro[1]), ttl=600)
+        triagens = conn.query(query_triagens(data_filtro[0], data_filtro[1]), ttl=60)
         
 
 
         
         
         tempo_medio_triagem = conn.query(
-            query_tempo_medio_triagem(data_filtro[0], data_filtro[1]), ttl=600
+            query_tempo_medio_triagem(data_filtro[0], data_filtro[1]), ttl=60
         )
 
         fig_triagem_atendimento = criar_grafico_horizontal_segmento(
@@ -880,7 +890,7 @@ else:
                 str(int(tempo_medio_triagem["Tempo"].iloc[0])) + " Minutos",
             )
         
-        triagens_mes = conn.query(querry_triagens_por_mes(), ttl=600)
+        triagens_mes = conn.query(querry_triagens_por_mes(), ttl=60)
         fig_triagens_mes = criar_grafico_linhas(
             triagens_mes, "Mês/Ano", "Número de Triagens", "Triagens por mês", 400
         )
@@ -889,7 +899,7 @@ else:
         ##################################################################################################
 
         triagens_hora = conn.query(
-            querry_triagens_por_hora(data_filtro[0], data_filtro[1]), ttl=600
+            querry_triagens_por_hora(data_filtro[0], data_filtro[1]), ttl=60
         )
         fig_triagens_hora = criar_grafico_linhas(
             triagens_hora, "Hora", "Número de Triagens", "Triagens por hora", 400
@@ -914,11 +924,11 @@ else:
 
     #######################################################################################################
 
-    tempo_medio_individual = conn.query(tempo_medio_resolucoes_certo(data_filtro[0], data_filtro[1], "(20, 172)", "(249, 240,111, 251, 74,12,10, 9, 173, 175, 294, 166, 201, 3)"), ttl=600)
-    tempo_medio_administrativo = conn.query(tempo_medio_resolucoes_certo(data_filtro[0], data_filtro[1], "(2, 263, 268, 6, 173)", "(249, 240,111, 251, 74,12,10, 9, 173, 175, 294, 166, 201, 3)"), ttl=600)
-    tempo_medio_simples = conn.query(tempo_medio_resolucoes_certo(data_filtro[0], data_filtro[1], "(150, 175)", "(249, 172, 251, 174, 111,24)"), ttl=600)
-    tempo_medio_denuncia = conn.query(tempo_medio_resolucoes_certo(data_filtro[0], data_filtro[1], "(3)", "(346, 257, 172, 173)"), ttl=600)
-    tempo_medio_negociacao = conn.query(tempo_medio_resolucoes_certo(data_filtro[0], data_filtro[1], "(151, 174)", "(201, 240, 249, 172,245)"), ttl=600)
+    tempo_medio_individual = conn.query(tempo_medio_resolucoes_certo(data_filtro[0], data_filtro[1], "(20, 172)", "(249, 240,111, 251, 74,12,10, 9, 173, 175, 294, 166, 201, 3)"), ttl=60)
+    tempo_medio_administrativo = conn.query(tempo_medio_resolucoes_certo(data_filtro[0], data_filtro[1], "(2, 263, 268, 6, 173)", "(249, 240,111, 251, 74,12,10, 9, 173, 175, 294, 166, 201, 3)"), ttl=60)
+    tempo_medio_simples = conn.query(tempo_medio_resolucoes_certo(data_filtro[0], data_filtro[1], "(150, 175)", "(249, 172, 251, 174, 111,24)"), ttl=60)
+    tempo_medio_denuncia = conn.query(tempo_medio_resolucoes_certo(data_filtro[0], data_filtro[1], "(3)", "(346, 257, 172, 173)"), ttl=60)
+    tempo_medio_negociacao = conn.query(tempo_medio_resolucoes_certo(data_filtro[0], data_filtro[1], "(151, 174)", "(201, 240, 249, 172,245)"), ttl=60)
 
     medida_tempo_individual = tempo_medio_individual["days_to_resolve"].mean()
     medida_tempo_administrativo = tempo_medio_administrativo["days_to_resolve"].mean()
@@ -1035,7 +1045,7 @@ else:
         with col2:
             info_tooltip("As informações são referentes as decisões de arquivamento dos processos registrados no período selecionado.")
 
-        decisao_arquivamento = conn.query(query_decisao_de_arquivamento(data_filtro[0], data_filtro[1]), ttl=600)
+        decisao_arquivamento = conn.query(query_decisao_de_arquivamento(data_filtro[0], data_filtro[1]), ttl=60)
 
         fig_decisao_arquivamento = criar_grafico_horizontal(decisao_arquivamento, "Qtd", "Interacao", "Decisão de Arquivamento")
     
@@ -1049,7 +1059,7 @@ else:
         with col2:
             info_tooltip("As informações são referentes os TACs registrados no período selecionado.")
 
-        tac = conn.query(query_TACS(data_filtro[0], data_filtro[1]), ttl=600)
+        tac = conn.query(query_TACS(data_filtro[0], data_filtro[1]), ttl=60)
         
         col3, col4 = st.columns([3,1])
         with col3:
@@ -1065,7 +1075,7 @@ else:
             st.header("Sanções Aplicadas")
         with col2:
             info_tooltip("As informações são refentes as sanções aplicadas no período selecionado.")
-        sancao = conn.query(query_sacoes(data_filtro[0], data_filtro[1]), ttl=600)
+        sancao = conn.query(query_sacoes(data_filtro[0], data_filtro[1]), ttl=60)
 
         col3, col4 = st.columns([3,1])
         with col3:

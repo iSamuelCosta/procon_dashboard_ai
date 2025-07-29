@@ -70,7 +70,7 @@ def querry_origem_processo(data_inicial, data_final):
 SELECT origin.name AS Origem, COUNT(process.id) AS "Numero de Processos"
 FROM origin
 JOIN process ON origin.id = process.origin_id
-WHERE process.createdAt BETWEEN '{data_inicial} 00:00:00' AND '{data_final} 23:59:59'
+WHERE process.type_process_id IN (2,3) AND process.createdAt BETWEEN '{data_inicial} 00:00:00' AND '{data_final} 23:59:59' 
 GROUP BY origin.name
 ORDER BY COUNT(process.id) DESC
 """
